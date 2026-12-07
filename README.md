@@ -3,7 +3,7 @@
 Réplica funcional del *Tree Map* del Atlas of Economic Complexity, adaptada a Colombia:
 productos, destinos y departamentos de origen. **En línea:** https://smorales0510.github.io/exportaciones-colombia/ (GitHub Pages, carpeta `docs/`).
 
-La plataforma tiene dos páginas:
+La plataforma tiene tres páginas (la tercera, `perfiles.html`, se describe en la sección 6):
 - **`index.html`**: microdatos EXPO del DANE de **2011 a ene–oct 2026**, con todos los cruces departamento × producto (hasta subpartida) × país.
 - **`anexos.html`**: serie larga **2006–2026**, construida con los anexos estadísticos. Tiene cruces parciales (ver sección 3).
 
@@ -106,7 +106,32 @@ Detalles del pipeline:
 
 Variables usadas de EXPO: `FECH` (AAMM), `DPTO1` (departamento de origen, DIVIPOLA), `PAIS`/`COD_PAI4` (destino), `POSAR` (subpartida 10 díg.), `FOBDOL` (US$ FOB), `PNK` (kilos netos).
 
-## 6. Referencias auxiliares (`data/ref/`)
+## 6. Perfiles departamentales (`perfiles.html`)
+
+Adaptación de los *Country Profiles* del Atlas (p. ej. `atlas.hks.harvard.edu/countries/124`) a los 33 departamentos. Tiene la misma estructura: selector, cuatro grupos (estructura económica, dinámica de mercado, espacio estratégico, oportunidades), navegación anterior/siguiente (también con ↑/↓) y estado en la URL (`#d=<DIVIPOLA>&s=<sección>`).
+
+| Sección | Contenido |
+|---|---|
+| Introducción | Exportaciones, puesto exportador y en complejidad, crecimiento anual, mapa |
+| Canasta exportadora | Treemap por partida del último año completo y principales destinos |
+| Complejidad exportadora | La canasta coloreada por PCI del Atlas |
+| Dinámica de crecimiento | Crecimiento anual de los últimos 5 años frente a ICE (todos los departamentos) |
+| Participación | Participación del departamento en las exportaciones nacionales por sector |
+| Nuevos productos | Productos con VCR < 0,5 en los tres primeros años y ≥ 1 en los tres últimos (≥ US$1 M/año) |
+| Espacio de productos | Red del Atlas con los productos con VCR ≥ 1 del departamento |
+| Enfoque estratégico | ICE frente a ICO, con cuadrantes por la mediana (toque ligero, política parsimoniosa, apuestas estratégicas, frontera tecnológica) |
+| Oportunidades y tabla | Distancia frente a PCI de los productos sin VCR, y ranking ponderado según el enfoque |
+| Resumen | Hallazgos con enlaces a cada sección |
+
+Indicadores (`python scripts/build_perfiles.py`, escribe `docs/data/perfiles.json`):
+- VCR = (x_dp / X_d) / (w_p / W), con el comercio mundial del Atlas (último año disponible), sobre los tres últimos años completos.
+- ICE departamental = PCI promedio de los productos con VCR ≥ 1. Es una aproximación: el Atlas calcula el ICE con el método de reflexiones sobre todos los países.
+- Distancia = Σ φ (1 − M) / Σ φ, con las proximidades de la red del Atlas (`top_edges_pruned.json`, 3–5 vecinos por producto).
+- ICO = Σ (1 − distancia) · PCI sobre los productos sin VCR.
+- Los rankings de complejidad solo incluyen departamentos con exportaciones medias de al menos US$50 M al año (24 departamentos). En los más pequeños, pocos productos sesgan el ICE.
+- El petróleo crudo sin departamento de origen ("No diligenciado") queda fuera de los perfiles, pero sí cuenta en el total nacional.
+
+## 7. Referencias auxiliares (`data/ref/`)
 
 - `arancel_es.json`: nombres oficiales en español de capítulos, partidas y subpartidas, extraídos del Arancel de Aduanas (Decreto 1881 de 2021, normograma DIAN) con `scripts/parse_arancel.py`.
 - `atlas_products.json`, `atlas_pci.json`, `paises.json`: sectores, PCI y países (M49/ISO) del API público del Atlas (`scripts/fetch_taxonomy.py`, `scripts/fetch_countries.py`). Citar: Growth Lab at Harvard University, *The Atlas of Economic Complexity*.

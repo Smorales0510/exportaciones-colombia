@@ -1,0 +1,60 @@
+/* Perfiles departamentales — diseño de los perfiles de país del Atlas con la marca Colombia Compite */
+.pf{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);min-height:calc(100vh - 74px)}
+.pside{background:var(--card);padding:18px 22px 24px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--sh-sm);position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.psel select{width:100%;font-size:22px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;color:var(--navy);border:0;border-bottom:2px solid var(--ctl);background:transparent;padding:6px 2px;min-height:48px;cursor:pointer}
+.pgroups{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0}
+.pgroups button{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;cursor:pointer;color:var(--mut);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;line-height:1.1;padding:6px 2px;border-radius:8px;text-align:center}
+.pgroups button svg{width:44px;height:44px;border:1.5px solid currentColor;border-radius:50%;padding:9px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.pgroups button:hover{color:var(--ink)}
+.pgroups button[aria-current=true]{color:var(--coral)}
+.pgroups button[aria-current=true] svg{background:var(--coral);color:#fff;border-color:var(--coral)}
+.pnav{border:0;background:none;color:var(--blue);cursor:pointer;font-size:14px;text-align:left;padding:6px 0;display:flex;gap:6px;align-items:center}
+.pnav:empty{display:none}
+.pnav:hover{text-decoration:underline}
+.pside h1{font-size:22px;font-weight:700;color:var(--navy);margin:4px 0 0;line-height:1.2}
+.ptext{font-size:16px;line-height:1.55;color:var(--ink)}
+.ptext p{margin:0 0 12px}
+.ptext b{font-weight:700}
+.ptext .tag{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--navy);font-size:18px;margin:6px 0}
+.ptext .tag i{width:12px;height:16px;clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%)}
+.ptext ul{margin:0 0 12px;padding-left:18px}
+.ptext li{margin-bottom:8px}
+.ptext a{color:var(--blue)}
+.top3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;border-top:1px solid var(--line);padding-top:10px}
+.top3 .h{grid-column:1/-1;font-size:14px;color:var(--mut)}
+.top3 b{display:block;font-size:20px;font-weight:800;color:var(--navy)}
+.top3 span{font-size:13px}
+.pmain{padding:18px max(2vw,16px) 24px;display:flex;flex-direction:column;gap:12px}
+.pkpis{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:center}
+.pkpis div{display:flex;align-items:baseline;gap:8px;font-size:14px;color:var(--mut)}
+.pkpis div span{border:1px solid var(--line);background:var(--card);padding:3px 10px;border-radius:6px}
+.pkpis b{font-size:20px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.pkpis sup{font-size:11px}
+.pfig{position:relative;height:clamp(420px,68vh,760px);border-radius:16px;overflow:hidden;background:var(--card);box-shadow:var(--sh-sm)}
+.pfig .cv{position:absolute;inset:0}
+.pfig svg{display:block;width:100%;height:100%}
+.pfig .ax text{font-size:12px;fill:var(--mut)}
+.pfig .ax line{stroke:var(--line)}
+.pfig .atitle{font-size:13px;font-weight:600;fill:var(--mut)}
+.pfig .dot{stroke:var(--card);stroke-width:1;cursor:pointer}
+.pfig .dot.me{stroke:var(--ink);stroke-width:2.5}
+.pfig .lbl{font-size:12px;font-weight:600;fill:var(--ink);pointer-events:none}
+.pfig .me-lbl{font-size:14px;font-weight:800;fill:var(--ink);pointer-events:none;paint-order:stroke;stroke:var(--card);stroke-width:4}
+.pfig .quad{font-size:15px;font-weight:700}
+.pfig .edge{stroke:color-mix(in srgb,var(--mut) 28%,transparent);stroke-width:.5;fill:none}
+.pfig .node{stroke:color-mix(in srgb,var(--ink) 30%,transparent);stroke-width:.5;cursor:pointer}
+.pfig .geo path{stroke:var(--card);stroke-width:.7}
+.pfig .empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);padding:24px;text-align:center}
+.pfig table{width:100%;font-size:14px}
+.pfig .tscroll{position:absolute;inset:0;overflow:auto;padding:12px 16px}
+/* introducción */
+.intro{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:8px;padding:18px}
+.spark{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;padding:6px 0 14px;border-bottom:1px solid var(--line)}
+.spark:last-child{border-bottom:0}
+.spark h3{margin:0;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.spark .v{font-size:32px;font-weight:800;color:var(--navy);line-height:1.1}
+.spark .r{font-size:13px;color:var(--mut)}
+.spark svg{width:min(320px,100%);height:56px;overflow:visible}
+.sparks{display:flex;flex-direction:column;justify-content:center;gap:6px}
+@media(max-width:900px){.pf{grid-template-columns:1fr}.pside{position:static;max-height:none}.intro{grid-template-columns:1fr;overflow:auto}.pfig{height:520px}.pfig .quad{font-size:12px}.pfig .atitle{font-size:11px}}

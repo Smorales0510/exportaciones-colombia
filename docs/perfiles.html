@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfiles departamentales de exportación · Colombia Compite</title>
+<meta name="claude:search" content="Perfiles departamentales de exportación de Colombia Compite, al estilo de los perfiles de país del Atlas de Complejidad Económica: canasta exportadora, complejidad, dinámica de crecimiento, participación, nuevos productos, espacio de productos, enfoque estratégico y oportunidades de diversificación de cada departamento, con microdatos del DANE.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="perfiles.css?v=2">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="https://compite.com.co" title="Colombia Compite">
+    <img class="logo lg-light" src="assets/logo-color.png" alt="Colombia Compite" width="147" height="49">
+    <img class="logo lg-dark" src="assets/logo-color-on-dark.png" alt="Colombia Compite" width="147" height="49">
+  </a>
+  <div class="app-name"><strong>Perfiles departamentales</strong><span>Exportaciones por departamento · <a href="index.html">Explorador</a> · <a href="anexos.html">Serie larga</a></span></div>
+</header>
+
+<div class="pf">
+  <aside class="pside">
+    <label class="psel"><span class="sr">Departamento</span><select id="dpto" aria-label="Departamento"></select></label>
+    <nav class="pgroups" id="groups" aria-label="Secciones"></nav>
+    <button class="pnav" id="prev"></button>
+    <h1 id="ptitle">Cargando…</h1>
+    <div class="ptext" id="ptext"></div>
+    <div id="pextra"></div>
+    <button class="pnav" id="next"></button>
+  </aside>
+  <main class="pmain">
+    <div class="pkpis" id="pkpis"></div>
+    <div class="pfig" id="pfig"><div id="ptip" class="tip" hidden></div></div>
+    <div class="legend" id="plegend"></div>
+    <p class="note" id="pnote"></p>
+  </main>
+</div>
+<footer class="foot">
+  <img class="logo" src="assets/logo-color-on-dark.png" alt="Colombia Compite" width="120" height="40">
+  <p>Colombia Compite · <a href="https://compite.com.co">www.compite.com.co</a></p>
+  <p id="foot-src">Fuente: DANE, microdatos de exportaciones (EXPO). Complejidad, comercio mundial y espacio de productos: Atlas of Economic Complexity, Growth Lab, Harvard.</p>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="perfiles.js?v=2"></script>
+</body>
+</html>
