@@ -58,6 +58,21 @@ Para el cruce completo se usan los microdatos EXPO (sección 5, `index.html`). E
 
 ## 4. Qué hace esta versión
 
+Menú lateral de visualizaciones, como el del Atlas (botón **Menú** para ver la descripción de cada una):
+
+| Vista | Qué muestra | Datos |
+|---|---|---|
+| Composición comercial | Treemap por producto, destino o departamento | Microdatos DANE |
+| Mapa comercial | Mapa de Colombia por departamento de origen, o del mundo por destino (escala logarítmica). Clic: qué exporta ese lugar | Microdatos DANE |
+| Comercio en el tiempo | Áreas apiladas por sector, destino o departamento; valor o participación | Microdatos DANE (años completos) |
+| Participación global | Cuota de Colombia en las exportaciones mundiales de 10 sectores, 1995–2024 | Atlas (HS92) |
+| Espacio de productos | Red del Atlas; en color los productos con ventaja comparativa revelada (VCR ≥ 1). Por departamento, la VCR se calcula con los microdatos frente al comercio mundial del Atlas | Atlas + DANE |
+| Oportunidades de crecimiento | Distancia vs. complejidad (o ganancia de oportunidad) de los productos sin VCR, y ranking balanceado | Atlas (HS92) |
+
+Los datos del Atlas se descargan con `python scripts/fetch_atlas_views.py` (escribe `docs/data/atlas.json`). Mapas: `docs/data/col.geo.json` (departamentos, simplificado) y `docs/data/world-110m.json` (world-atlas, Natural Earth).
+
+En la composición comercial:
+
 - Vistas: **Productos** (sector → capítulo / partida / subpartida), **Destinos** (región → país), **Departamentos** (región → departamento).
 - Filtros: destino (país o región), producto (sector, capítulo o partida principal) y año.
 - Pregunta dinámica como título (*¿Qué exportó Antioquia a Estados Unidos en 2025?*), valor FOB total, variación anual e ítems.
@@ -86,6 +101,8 @@ Detalles del pipeline:
 - Algunos meses traen los números como texto en formato español ("8.499,90"). Se convierten.
 - Totales obtenidos, en miles de millones de US$: 2011 56,91 · 2015 36,02 · 2020 31,06 · 2024 49,56 · 2025 50,20 · 2026 (ene–oct) 47,42. Coinciden con los anexos con diferencias menores al 1%.
 - El departamento "No diligenciado / otros" (DPTO1 = 0) concentra sobre todo el petróleo crudo.
+- En julio y octubre–diciembre de 2024 el código ISO del país (`COD_PAI4`) viene vacío. El destino se recupera con el código numérico DANE (`PAIS`), cuya equivalencia se aprende de los meses que traen ambos códigos (los códigos DANE cambian entre años, así que manda la tabla del mismo año).
+- Los códigos de departamento 0 y 1 son ambos "No diligenciado / otros"; la app los une y los muestra al final de la lista.
 
 Variables usadas de EXPO: `FECH` (AAMM), `DPTO1` (departamento de origen, DIVIPOLA), `PAIS`/`COD_PAI4` (destino), `POSAR` (subpartida 10 díg.), `FOBDOL` (US$ FOB), `PNK` (kilos netos).
 

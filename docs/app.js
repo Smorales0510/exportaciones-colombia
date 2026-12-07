@@ -22,8 +22,8 @@ const gro = v => v == null || !isFinite(v) ? '—' : (v > 0 ? '+' : '') + pct(v,
 const num = v => Math.round(v).toLocaleString('es-CO');
 
 // ---------- estado ----------
-const S = {view: 'prod', dpto: 'all', dest: 'all', prod: 'all', year: null, detail: 'p4', color: 'cat', period: 'full', zoom: null, hidden: new Set(), find: ''};
-let M, SUB, P4, CAP, SEC, years, maxY, series = null;
+const S = {chart: 'treemap', tmode: 'v', oy: 'pci', view: 'prod', dpto: 'all', dest: 'all', prod: 'all', year: null, detail: 'p4', color: 'cat', period: 'full', zoom: null, hidden: new Set(), find: ''};
+let M, SUB, P4, CAP, SEC, years, maxY, series = null, DM = [];  // DM: índice canónico de departamento (une duplicados)
 const cache = new Map();
 
 async function getJSON(url, label) {
@@ -61,12 +61,12 @@ function makePass(y) {
     const [k, v] = [S.prod[0], S.prod.slice(2)];
     prodF = k === 's' ? s => SUB[s].sec === v : k === 'c' ? s => SUB[s].cap === v : k === 'p' ? s => SUB[s].p4 === v : s => SUB[s].c === v;
   }
-  return r => r[0] <= mc && (d < 0 || r[1] === d) && (!destSet || destSet.has(r[2])) && (!prodF || prodF(r[3]));
+  return r => r[0] <= mc && (d < 0 || DM[r[1]] === d) && (!destSet || destSet.has(r[2])) && (!prodF || prodF(r[3]));
 }
 // clave jerárquica [grupo, (intermedio), hoja] según la vista
 function pathOf(r) {
   if (S.view === 'dest') { const p = M.paises[r[2]]; return [p.cont, 'x' + r[2]]; }
-  if (S.view === 'dpto') { const d = M.dptos[r[1]]; return [d.r, 'd' + r[1]]; }
+  if (S.view === 'dpto') { const i = DM[r[1]]; return [M.dptos[i].r, 'd' + i]; }
   const s = SUB[r[3]];
   if (S.detail === 'sec') return ['s' + s.sec];
   if (S.detail === 'cap') return ['s' + s.sec, 'c' + s.cap];
@@ -191,13 +191,16 @@ tm.addEventListener('mousemove', e => {
   const kgline = S.view === 'prod' && L.kg > 0 ? `<dt>Kilos netos</dt><dd>${num(L.kg)}</dd><dt>US$/kg</dt><dd>${(L.value / L.kg).toLocaleString('es-CO', {maximumFractionDigits: 2})}</dd>` : '';
   const pciline = inf.pci != null ? `<dt>Complejidad (PCI)</dt><dd>${inf.pci.toFixed(2)}</dd>` : '';
   tip.innerHTML = `<h3>${esc(inf.name)}</h3><div class="cd">${esc(inf.code)}</div><dl><dt>Valor FOB</dt><dd>${fmt(L.value)}</dd><dt>Participación</dt><dd>${pct(L.value / layoutRoot.value)}</dd><dt>Variación anual</dt><dd class="${g > 0 ? 'up' : g < 0 ? 'dn' : ''}">${gro(g)}</dd>${kgline}${pciline}</dl>` + (S.view === 'dpto' ? '' : `<div class="top3">${esc(topBreakdown(L))}</div>`);
+  placeTip(e);
+});
+function placeTip(e) {
   tip.hidden = false;
   const fr = $('fig').getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
   let x = e.clientX - fr.left + 14, y = e.clientY - fr.top + 14;
   if (x + tw > fr.width) x = e.clientX - fr.left - tw - 14;
   if (y + th > fr.height) y = Math.max(4, e.clientY - fr.top - th - 14);
   tip.style.left = Math.max(4, x) + 'px'; tip.style.top = y + 'px';
-});
+}
 tm.addEventListener('mouseleave', () => tip.hidden = true);
 tm.addEventListener('click', e => {
   const el = e.target.closest('.nd'); if (!el) return;
@@ -227,6 +230,7 @@ function updateSide(total) {
   let pv = 0; if (cur.prev) for (const [k, o] of cur.prev) if (!S.hidden.has(o.path[0]) && (!S.zoom || k.startsWith(S.zoom + '|') || k === S.zoom)) pv += o.v;
   const g = cur.prev && pv > 0 ? total / pv - 1 : null;
   $('k-total').textContent = fmt(total);
+  $('k-total-l').textContent = 'Valor FOB'; $('k-n-l').textContent = 'Ítems';
   $('k-gro').textContent = gro(g); $('k-gro').className = g > 0 ? 'up' : g < 0 ? 'dn' : '';
   $('k-gro-l').textContent = cur.partial ? `vs. ${periodLabel(y).replace(y, y - 1)}` : `vs. ${y - 1}`;
   $('k-n').textContent = num(leaves.length);
@@ -258,7 +262,7 @@ function drawSeries() {
   else if (S.dest !== 'all') dset = new Set([+S.dest]);
   const sec = S.prod === 'all' ? null : S.prod[0] === 's' ? S.prod.slice(2) : (S.prod[0] === 'p' ? P4[S.prod.slice(2)]?.sec : S.prod[0] === 'c' ? CAP[S.prod.slice(2)]?.sec : P4[S.prod.slice(2, 6)]?.sec);
   const tot = new Map(years.map(y => [y, 0]));
-  for (const r of series.rows) if ((d < 0 || r[1] === d) && (!dset || dset.has(r[2])) && (!sec || r[3] === sec)) tot.set(r[0], tot.get(r[0]) + r[4]);
+  for (const r of series.rows) if ((d < 0 || DM[r[1]] === d) && (!dset || dset.has(r[2])) && (!sec || r[3] === sec)) tot.set(r[0], tot.get(r[0]) + r[4]);
   const mx = Math.max(...tot.values(), 1);
   $('s-title').textContent = `Evolución anual · ${nameDpto()}${nameDest() ? ' → ' + nameDest() : ''}${sec ? ' · ' + SEC[sec].n : ''}`;
   $('bars').innerHTML = years.map(y => { const v = tot.get(y), h = v / mx * 100;
@@ -271,8 +275,10 @@ function drawSeries() {
 // ---------- controles ----------
 function opt(v, t, sel) { return `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(t)}</option>`; }
 function fillSelects() {
-  const byReg = d3.group(M.dptos.map((d, i) => ({...d, i})), d => d.r);
-  $('f-dpto').innerHTML = opt('all', 'Todo el país') + [...byReg].map(([r, ds]) => `<optgroup label="${esc(r)}">${ds.sort((a, b) => a.n.localeCompare(b.n)).map(d => opt(d.i, d.n)).join('')}</optgroup>`).join('');
+  const REG_ORD = Object.keys(REG_COL), ord = r => r === 'Sin región' ? 99 : (REG_ORD.indexOf(r) + 1 || 98);  // «Sin región» al final
+  const byReg = [...d3.group(M.dptos.map((d, i) => ({...d, i})).filter(d => DM[d.i] === d.i), d => d.r)]
+    .sort((a, b) => ord(a[0]) - ord(b[0]));
+  $('f-dpto').innerHTML = opt('all', 'Todo el país') + byReg.map(([r, ds]) => `<optgroup label="${esc(r)}">${ds.sort((a, b) => a.n.localeCompare(b.n)).map(d => opt(d.i, d.n)).join('')}</optgroup>`).join('');
   const conts = [...new Set(M.paises.map(p => p.cont))].sort();
   $('f-dest').innerHTML = opt('all', 'Todo el mundo') + `<optgroup label="Regiones">${conts.map(c => opt('c:' + c, c)).join('')}</optgroup><optgroup label="Países">${M.paises.map((p, i) => ({p, i})).sort((a, b) => a.p.n.localeCompare(b.p.n)).map(({p, i}) => opt(i, p.n)).join('')}</optgroup>`;
   $('f-prod').innerHTML = opt('all', 'Todos los productos') + `<optgroup label="Sectores">${M.sectores.map(s => opt('s:' + s.id, s.n)).join('')}</optgroup><optgroup label="Capítulos">${M.capitulos.map(c => opt('c:' + c.c, c.c + ' ' + c.n.slice(0, 60))).join('')}</optgroup><optgroup label="Partidas">${M.partidas.map(p => opt('p:' + p.c, p.c + ' ' + p.s)).join('')}</optgroup>`;
@@ -288,14 +294,15 @@ function syncControls() {
   document.querySelectorAll('.views button').forEach(b => b.setAttribute('aria-selected', b.dataset.view === S.view));
   for (const [id, key] of [['f-detail', 'detail'], ['f-color', 'color'], ['f-period', 'period']])
     $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S[key]));
-  $('detail-box').hidden = S.view !== 'prod';
+  $('detail-box').hidden = S.view !== 'prod' || S.chart !== 'treemap';
+  chartUI();
   $('c-pci').disabled = S.view !== 'prod';
   if (S.view !== 'prod' && S.color === 'pci') S.color = 'cat';
   $('p-ytd').disabled = M.lastMonth[maxY] >= 12;
-  try { const u = new URLSearchParams({view: S.view, dpto: S.dpto, dest: S.dest, prod: S.prod, year: S.year, detail: S.detail, color: S.color, period: S.period}); history.replaceState(null, '', '?' + u); } catch (e) {}
+  try { const u = new URLSearchParams({chart: S.chart, tmode: S.tmode, oy: S.oy, view: S.view, dpto: S.dpto, dest: S.dest, prod: S.prod, year: S.year, detail: S.detail, color: S.color, period: S.period}); history.replaceState(null, '', '?' + u); } catch (e) {}
 }
 function readURL() {
-  try { const u = new URLSearchParams(location.search); for (const k of ['view', 'dpto', 'dest', 'prod', 'detail', 'color', 'period']) if (u.get(k)) S[k] = u.get(k); if (u.get('year')) S.year = +u.get('year'); } catch (e) {}
+  try { const u = new URLSearchParams(location.search); for (const k of ['chart', 'tmode', 'oy', 'view', 'dpto', 'dest', 'prod', 'detail', 'color', 'period']) if (u.get(k)) S[k] = u.get(k); if (u.get('year')) S.year = +u.get('year'); } catch (e) {}
 }
 let token = 0;
 async function render() {
@@ -304,7 +311,7 @@ async function render() {
   try {
     const res = await compute();
     if (my !== token) return;
-    cur = res; topCache.clear(); draw();
+    cur = res; topCache.clear(); redraw();
   } catch (e) { $('title').textContent = 'No se pudieron cargar los datos'; $('msg').textContent = e.message; }
 }
 const on = (id, ev, f) => $(id).addEventListener(ev, f);
@@ -319,12 +326,12 @@ on('crumbs', 'click', e => { if (e.target.closest('button')) { S.zoom = null; re
 on('bars', 'click', e => { const b = e.target.closest('button'); if (b) { S.year = +b.dataset.y; render(); } });
 let clickT = null;
 on('legend', 'click', e => { const b = e.target.closest('button[data-g]'); if (!b) return; clearTimeout(clickT);
-  clickT = setTimeout(() => { const g = b.dataset.g; S.hidden.has(g) ? S.hidden.delete(g) : S.hidden.add(g); S.zoom = null; draw(); }, 220); });
+  clickT = setTimeout(() => { const g = b.dataset.g; S.hidden.has(g) ? S.hidden.delete(g) : S.hidden.add(g); S.zoom = null; redraw(); }, 220); });
 on('legend', 'dblclick', e => { const b = e.target.closest('button[data-g]'); if (!b) return; clearTimeout(clickT);
   const all = [...$('legend').querySelectorAll('button[data-g]')].map(x => x.dataset.g), g = b.dataset.g;
   const isolated = all.every(x => x === g ? !S.hidden.has(x) : S.hidden.has(x));
-  S.hidden = new Set(isolated ? [] : all.filter(x => x !== g)); S.zoom = null; draw(); });
-on('find', 'input', e => { S.find = e.target.value; draw(); });
+  S.hidden = new Set(isolated ? [] : all.filter(x => x !== g)); S.zoom = null; redraw(); });
+on('find', 'input', e => { S.find = e.target.value; redraw(); });
 let playT = null;
 on('play', 'click', async () => {
   const b = $('play');
@@ -350,7 +357,322 @@ on('dl-svg', 'click', () => {
   try { const a = Object.assign(document.createElement('a'), {href: URL.createObjectURL(new Blob([svg], {type: 'image/svg+xml'})), download: 'treemap-exportaciones.svg'}); document.body.append(a); a.click(); a.remove(); $('msg').textContent = 'SVG generado.'; }
   catch (e) { $('msg').textContent = 'Este visor no permite descargas.'; }
 });
-const ro = new ResizeObserver(() => draw()); ro.observe(tm);
+const ro = new ResizeObserver(() => redraw()); ro.observe($('fig'));
+
+// ======================= Visualizaciones del menú lateral (como el Atlas) =======================
+const cv = $('cv');
+let ATL = null, atlP = null, seriesP = null, PIDX = new Map(), DIDX = new Map(), RANK_H = '';
+const GEO = {}, GEOD = {};
+const loadAtlas = () => atlP ||= getJSON('data/atlas.json', 'Cargando datos del Atlas').then(d => { ATL = d; return d; }).catch(e => { atlP = null; throw e; });
+const loadGeo = k => GEO[k] ||= getJSON(k === 'col' ? 'data/col.geo.json' : 'data/world-110m.json').then(d => GEOD[k] = d).catch(e => { delete GEO[k]; throw e; });
+const B = t => `<b>${esc(t)}</b>`;
+const PS_GRAY = 'light-dark(#e1e1e1,#3c5162)';
+let cvHover = null, cvClick = null;
+cv.addEventListener('mousemove', e => cvHover ? cvHover(e) : (tip.hidden = true));
+cv.addEventListener('mouseleave', () => { tip.hidden = true; cv.querySelector('.vline')?.setAttribute('opacity', 0); });
+cv.addEventListener('click', e => cvClick && cvClick(e));
+
+function ensure(ready, load) {
+  if (ready) return true;
+  cvHover = cvClick = null;
+  cv.innerHTML = '<div class="loading">Cargando…</div>';
+  load().then(() => redraw(), e => { cv.innerHTML = `<div class="loading">No se pudieron cargar los datos (${esc(e.message)}).</div>`; });
+  return false;
+}
+function setK(a, b, c) {
+  $('k-total-l').textContent = a[0]; $('k-total').textContent = a[1];
+  $('k-gro-l').textContent = b[0]; $('k-gro').textContent = b[1]; $('k-gro').className = b[2] || '';
+  $('k-n-l').textContent = c[0]; $('k-n').textContent = c[1];
+}
+function secLegend(extra = '') {
+  $('legend').innerHTML = M.sectores.map(s => `<button data-g="s${s.id}" class="${S.hidden.has('s' + s.id) ? 'off' : ''}" title="Clic: ocultar/mostrar · doble clic: aislar"><i style="background:${s.color}"></i>${esc(s.n)}</button>`).join('') + extra;
+}
+const tipHTML = (h, cd, rows, foot = '') => `<h3>${esc(h)}</h3>${cd ? `<div class="cd">${esc(cd)}</div>` : ''}<dl>${rows.map(([a, b, c]) => `<dt>${esc(a)}</dt><dd class="${c || ''}">${esc(b)}</dd>`).join('')}</dl>${foot}`;
+const note = t => { $('fignote').innerHTML = t || ''; return ''; };  // nota de fuente bajo el gráfico
+const fmtS = v => fmt(v).replace('US$', '');
+function yAxis(y, x0, x1, f) {
+  return y.ticks(5).map(t => `<g class="ax"><line x1="${x0}" x2="${x1}" y1="${y(t)}" y2="${y(t)}"/><text x="${x0 - 6}" y="${y(t) + 4}" text-anchor="end">${esc(f(t))}</text></g>`).join('');
+}
+
+function chartUI() {
+  const c = S.chart, atl = c === 'share' || c === 'ps' || c === 'opp';
+  document.querySelectorAll('#rail .ri').forEach(b => b.setAttribute('aria-current', b.dataset.chart === c));
+  $('v-prod').hidden = c === 'geo';
+  document.querySelector('.views').hidden = atl;
+  tm.hidden = c !== 'treemap'; cv.hidden = c === 'treemap';
+  $('color-box').hidden = c !== 'treemap';
+  $('period-box').hidden = !(c === 'treemap' || c === 'geo');
+  $('dest-box').hidden = atl;
+  $('prod-box').hidden = atl;
+  $('dpto-box').hidden = c === 'share' || c === 'opp';
+  $('year-box').hidden = c === 'share' || c === 'time';
+  $('find').hidden = !(c === 'treemap' || c === 'ps' || c === 'opp');
+  $('copy-csv').hidden = !(c === 'treemap' || c === 'geo');
+  $('dl-svg').hidden = c !== 'treemap';
+  $('series-box').hidden = !(c === 'treemap' || c === 'geo');
+  document.querySelector('.below').hidden = !(c === 'treemap' || c === 'geo' || c === 'opp');
+  const opts = c === 'time' ? [['tmode', 'v', 'Valor'], ['tmode', 's', 'Participación']]
+    : c === 'opp' ? [['oy', 'pci', 'Eje Y: complejidad'], ['oy', 'cog', 'Eje Y: ganancia de oportunidad']] : null;
+  $('cbar').hidden = !opts;
+  $('cbar').innerHTML = opts ? opts.map(([k, v, t]) => `<button data-k="${k}" data-v="${v}" aria-pressed="${S[k] === v}">${t}</button>`).join('') : '';
+}
+
+function redraw() {
+  if (!cur) return;
+  $('rank').tHead.innerHTML = RANK_H; $('r-title').textContent = 'Principales ítems'; $('fignote').innerHTML = '';
+  draw();  // composición (oculta en otras vistas): mantiene títulos, KPIs, leyenda y tabla al día
+  const c = S.chart;
+  if (c === 'treemap') { cvHover = cvClick = null; return; }
+  ({geo: drawGeo, time: drawTime, share: drawShare, ps: drawPS, opp: drawOpp})[c]();
+}
+
+// ---------- mapa comercial: departamentos de Colombia o destinos en el mundo ----------
+function drawGeo() {
+  const world = S.view === 'dest', key = world ? 'world' : 'col';
+  if (!ensure(GEOD[key], () => loadGeo(key))) return;
+  const W = cv.clientWidth, H = cv.clientHeight, pass = makePass(cur.y), m = new Map();
+  let tot = 0, nodpto = 0;
+  for (const r of cur.rows) {
+    if (!pass(r)) continue;
+    const dd = M.dptos[DM[r[1]]], k = world ? M.paises[r[2]].id : dd.id;
+    m.set(k, (m.get(k) || 0) + r[4]); tot += r[4];
+    if (!world && dd.r === 'Sin región') nodpto += r[4];
+  }
+  const feats = world ? topojson.feature(GEOD.world, GEOD.world.objects.countries).features.filter(f => f.id !== '010') : GEOD.col.features;
+  const fid = f => world ? +f.id : f.properties.id;
+  const proj = (world ? d3.geoNaturalEarth1() : d3.geoMercator()).fitExtent([[14, 14], [W - 14, H - 14]], {type: 'FeatureCollection', features: feats});
+  const path = d3.geoPath(proj);
+  const vals = feats.map(f => m.get(fid(f)) || 0).filter(v => v > 0);
+  const lo = 10 ** Math.floor(Math.log10(Math.max(1e3, d3.min(vals) || 1e3))), hi = Math.max(lo * 10, 10 ** Math.ceil(Math.log10(d3.max(vals) || 1e4)));
+  const sc = d3.scaleLog().domain([lo, hi]).clamp(true), GR = d3.interpolateRgbBasis(['#e6eef7', '#92bbe2', '#2476c5', '#02285e']);
+  let h = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa de exportaciones"><g class="geo">`;
+  feats.forEach((f, i) => { const id = fid(f), v = m.get(id) || 0, self = world && id === 170;
+    h += `<path d="${path(f)}" data-i="${i}"${self ? ' class="self"' : ''} fill="${self ? '#F3CD2F' : v > 0 ? GR(sc(v)) : NODATA}"/>`; });
+  h += '</g></svg>';
+  cv.innerHTML = h + note(world ? '<b>Amarillo</b>: Colombia (país exportador). Gris: sin exportaciones registradas.'
+    : nodpto > 0 ? `Sin departamento de origen asignado (incluye la mayor parte del petróleo crudo): <b>${fmt(nodpto)}</b> (${pct(nodpto / tot)} del total).` : '');
+  const ticks = d3.range(Math.log10(lo), Math.log10(hi) + 1).map(e => fmt(10 ** e));
+  $('legend').innerHTML = `<div class="lgscale">Valor FOB (escala logarítmica)<span class="bar" style="background:linear-gradient(90deg,${[0, .33, .66, 1].map(GR).join(',')})"></span><div class="tk">${ticks.map(t => `<span>${esc(t)}</span>`).join('')}</div></div>`;
+  const nameOf = (id, f) => world ? (M.paises[PIDX.get(id)]?.n ?? f.properties?.name ?? '—') : (M.dptos[DIDX.get(id)]?.n ?? '—');
+  cvHover = e => {
+    const el = e.target.closest('path[data-i]'); if (!el) return (tip.hidden = true);
+    const f = feats[+el.dataset.i], id = fid(f), v = m.get(id) || 0;
+    tip.innerHTML = world && id === 170 ? tipHTML('Colombia', 'País exportador', []) : tipHTML(nameOf(id, f), world ? 'Destino' : 'Departamento de origen',
+      [['Valor FOB', fmt(v)], ['Participación', pct(v / tot)]], v > 0 ? '<div class="top3">Clic: ver qué productos</div>' : '');
+    placeTip(e);
+  };
+  cvClick = e => {
+    const el = e.target.closest('path[data-i]'); if (!el) return;
+    const id = fid(feats[+el.dataset.i]);
+    if (!m.get(id)) return;
+    if (world) { if (!PIDX.has(id)) return; S.dest = String(PIDX.get(id)); }
+    else { if (!DIDX.has(id)) return; S.dpto = String(DM[DIDX.get(id)]); }
+    S.chart = 'treemap'; S.view = 'prod'; S.zoom = null; S.hidden.clear(); tip.hidden = true; render();
+  };
+}
+
+// ---------- comercio en el tiempo: áreas apiladas ----------
+function drawTime() {
+  if (!ensure(series, () => seriesP)) return;
+  const yrs = years.filter(y => (M.lastMonth[y] ?? 12) >= 12), n = yrs.length, yi = new Map(yrs.map((y, i) => [y, i]));
+  const d = S.dpto === 'all' ? -1 : +S.dpto;
+  let dset = null;
+  if (S.dest.startsWith('c:')) dset = new Set(M.paises.map((p, i) => p.cont === S.dest.slice(2) ? i : -1));
+  else if (S.dest !== 'all') dset = new Set([+S.dest]);
+  const sec = S.prod === 'all' ? null : S.prod[0] === 's' ? S.prod.slice(2) : (S.prod[0] === 'p' ? P4[S.prod.slice(2)]?.sec : S.prod[0] === 'c' ? CAP[S.prod.slice(2)]?.sec : P4[S.prod.slice(2, 6)]?.sec);
+  const keyOf = S.view === 'prod' ? r => 's' + r[3] : S.view === 'dest' ? r => 'x' + r[2] : r => 'd' + DM[r[1]];
+  const grpOf = k => k[0] === 'o' ? k.slice(1) : S.view === 'prod' ? k : S.view === 'dest' ? M.paises[+k.slice(1)].cont : M.dptos[+k.slice(1)].r;
+  let tab = new Map();
+  for (const r of series.rows) {
+    const i = yi.get(r[0]); if (i === undefined) continue;
+    if ((d >= 0 && DM[r[1]] !== d) || (dset && !dset.has(r[2])) || (sec && r[3] !== sec)) continue;
+    const k = keyOf(r); if (S.hidden.has(grpOf(k))) continue;
+    let a = tab.get(k); if (!a) tab.set(k, a = new Float64Array(n)); a[i] += r[4];
+  }
+  const sum = a => a.reduce((x, y) => x + y, 0);
+  if (S.view === 'dest' && tab.size > 30) {  // los destinos pequeños se agrupan por región
+    const keep = new Set([...tab].sort((a, b) => sum(b[1]) - sum(a[1])).slice(0, 30).map(e => e[0])), t2 = new Map();
+    for (const [k, a] of tab) { const k2 = keep.has(k) ? k : 'o' + grpOf(k); let b = t2.get(k2); if (!b) t2.set(k2, b = new Float64Array(n)); a.forEach((v, i) => b[i] += v); }
+    tab = t2;
+  }
+  if (!tab.size) { cv.innerHTML = '<div class="loading">No hay exportaciones registradas con estos filtros.</div>'; cvHover = cvClick = null; return; }
+  const GO = S.view === 'prod' ? M.sectores.map(s => 's' + s.id) : Object.keys(S.view === 'dest' ? CONT_COL : REG_COL);
+  const keys = [...tab.keys()].sort((a, b) => GO.indexOf(grpOf(a)) - GO.indexOf(grpOf(b)) || (a[0] === 'o') - (b[0] === 'o') || sum(tab.get(b)) - sum(tab.get(a)));
+  const tots = yrs.map((_, i) => keys.reduce((s, k) => s + tab.get(k)[i], 0));
+  const share = S.tmode === 's';
+  const st = d3.stack().keys(keys).value((row, k) => tab.get(k)[row]).offset(share ? d3.stackOffsetExpand : d3.stackOffsetNone)(d3.range(n));
+  const W = cv.clientWidth, H = cv.clientHeight, mg = {l: 78, r: 18, t: 16, b: 34};
+  const x = d3.scaleLinear().domain([yrs[0], yrs[n - 1]]).range([mg.l, W - mg.r]);
+  const y = d3.scaleLinear().domain([0, share ? 1 : d3.max(tots) || 1]).nice().range([H - mg.b, mg.t]);
+  const area = d3.area().x((p, i) => x(yrs[i])).y0(p => y(p[0])).y1(p => y(p[1]));
+  const nm = k => k[0] === 'o' ? 'Otros destinos — ' + k.slice(1) : info(k).short;
+  let h = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Exportaciones en el tiempo">` + yAxis(y, mg.l, W - mg.r, share ? v => pct(v, 0) : fmtS);
+  h += yrs.map(yy => `<g class="ax"><text x="${x(yy)}" y="${H - mg.b + 18}" text-anchor="middle">${yy}</text></g>`).join('');
+  st.forEach((L, j) => { h += `<path class="lyr" data-j="${j}" d="${area(L)}" fill="${groupColor(grpOf(L.key))}"/>`; });
+  st.forEach(L => {  // etiqueta donde la capa es más gruesa
+    let bi = 0, bt = 0; L.forEach((p, i) => { const t = y(p[0]) - y(p[1]); if (t > bt) { bt = t; bi = i; } });
+    const c = groupColor(grpOf(L.key)), lbl = nm(L.key), xx = Math.min(Math.max(x(yrs[bi]), mg.l + 70), W - mg.r - 70);
+    if (bt > 16) h += `<text class="lbl" x="${xx}" y="${(y(L[bi][0]) + y(L[bi][1])) / 2 + 4}" text-anchor="middle" fill="${lum(c) > .55 ? '#213541' : '#fff'}">${esc(lbl.length > 28 ? lbl.slice(0, 27) + '…' : lbl)}</text>`;
+  });
+  h += `<line class="vline" y1="${mg.t}" y2="${H - mg.b}" opacity="0"/></svg>`;
+  const partial = years.filter(yy => !yi.has(yy));
+  cv.innerHTML = h + note((partial.length ? `${partial.join(', ')} no se incluye por estar incompleto. ` : '') + (S.prod !== 'all' && S.prod[0] !== 's' ? 'Con un producto elegido, la serie muestra su sector.' : ''));
+  const y0 = yrs[0], y1 = yrs[n - 1], pT = sec ? ' ' + B(SEC[sec].n.toLowerCase()) : '', dT = nameDest() ? ` a ${B(nameDest())}` : '';
+  $('title').innerHTML = S.view === 'prod' ? `¿Qué exportó ${B(nameDpto())}${dT} entre ${B(y0)} y ${B(y1)}?`
+    : S.view === 'dest' ? `¿A dónde exportó ${B(nameDpto())}${pT} entre ${B(y0)} y ${B(y1)}?` : `¿Qué departamentos exportaron${pT}${dT} entre ${B(y0)} y ${B(y1)}?`;
+  const cagr = tots[0] > 0 ? (tots[n - 1] / tots[0]) ** (1 / (n - 1)) - 1 : null;
+  setK([`Valor FOB ${y1}`, fmt(tots[n - 1])], [`Crec. anual compuesto ${y0}–${y1}`, gro(cagr), cagr > 0 ? 'up' : cagr < 0 ? 'dn' : ''], ['Años', n]);
+  cvHover = e => {
+    const r = cv.getBoundingClientRect(), mx = (e.clientX - r.left) * W / r.width, i = Math.max(0, Math.min(n - 1, Math.round(x.invert(mx) - y0)));
+    const vl = cv.querySelector('.vline'); vl.setAttribute('x1', x(yrs[i])); vl.setAttribute('x2', x(yrs[i])); vl.setAttribute('opacity', 1);
+    const el = e.target.closest('path[data-j]'); if (!el) return (tip.hidden = true);
+    const k = keys[+el.dataset.j], v = tab.get(k)[i], v0 = i > 0 ? tab.get(k)[i - 1] : 0, g = v0 > 0 ? v / v0 - 1 : null;
+    tip.innerHTML = tipHTML(nm(k), String(yrs[i]), [['Valor FOB', fmt(v)], ['Participación', pct(v / tots[i])], ['Variación anual', gro(g), g > 0 ? 'up' : g < 0 ? 'dn' : '']]);
+    placeTip(e);
+  };
+  cvClick = null;
+}
+
+// ---------- participación global por sector (Atlas) ----------
+function drawShare() {
+  if (!ensure(ATL, loadAtlas)) return;
+  const ys = Object.keys(ATL.share).map(Number).sort((a, b) => a - b), y0 = ys[0], y1 = ys.at(-1);
+  const secs = M.sectores.filter(s => !S.hidden.has('s' + s.id));
+  const val = (yy, s) => ATL.share[yy]?.[s.id] ?? null;
+  const W = cv.clientWidth, H = cv.clientHeight, mg = {l: 62, r: 230, t: 18, b: 34};
+  const x = d3.scaleLinear().domain([y0, y1]).range([mg.l, W - mg.r]);
+  const y = d3.scaleLinear().domain([0, d3.max(secs.flatMap(s => ys.map(yy => val(yy, s)))) || .01]).nice().range([H - mg.b, mg.t]);
+  const line = d3.line().defined(p => p[1] != null).x(p => x(p[0])).y(p => y(p[1]));
+  let h = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Participación de Colombia en el mercado mundial" style="color:var(--ink)">` + yAxis(y, mg.l, W - mg.r, v => pct(v, 2));
+  const step = Math.ceil(ys.length / Math.max(2, Math.floor((W - mg.l - mg.r) / 48)));
+  h += ys.filter((yy, i) => (i % step === 0 && y1 - yy >= step) || yy === y1).map(yy => `<g class="ax"><text x="${x(yy)}" y="${H - mg.b + 18}" text-anchor="middle">${yy}</text></g>`).join('');
+  secs.forEach(s => { h += `<path d="${line(ys.map(yy => [yy, val(yy, s)]))}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round"/>`; });
+  const labs = secs.map(s => ({s, y: y(val(y1, s) ?? 0)})).sort((a, b) => a.y - b.y);  // etiquetas sin superponerse
+  for (let i = 1; i < labs.length; i++) labs[i].y = Math.max(labs[i].y, labs[i - 1].y + 15);
+  labs.forEach(l => { h += `<circle cx="${x(y1)}" cy="${y(val(y1, l.s) ?? 0)}" r="3.5" fill="${l.s.color}"/><text class="lbl" x="${x(y1) + 10}" y="${l.y + 4}" fill="currentColor">${esc(l.s.n)} ${esc(pct(val(y1, l.s), 2))}</text>`; });
+  h += `<line class="vline" y1="${mg.t}" y2="${H - mg.b}" opacity="0"/></svg>`;
+  cv.innerHTML = h + note('Participación de Colombia en las exportaciones mundiales de cada sector. Fuente: Atlas de Complejidad Económica (Harvard Growth Lab), HS92, comercio espejo. Excluye servicios.');
+  $('title').innerHTML = `¿Qué participación tiene ${B('Colombia')} en el mercado mundial, ${B(y0)}–${B(y1)}?`;
+  const best = secs.slice().sort((a, b) => (val(y1, b) ?? 0) - (val(y1, a) ?? 0))[0];
+  const dpp = best && val(y0, best) != null ? (val(y1, best) - val(y0, best)) * 100 : null;
+  setK([`Mayor participación ${y1}`, best ? pct(val(y1, best), 2) : '—'], [best ? `${best.n}: cambio desde ${y0}` : '—', dpp == null ? '—' : (dpp > 0 ? '+' : '') + dpp.toLocaleString('es-CO', {maximumFractionDigits: 2}) + ' pp', dpp > 0 ? 'up' : 'dn'], ['Años', ys.length]);
+  secLegend();
+  cvHover = e => {
+    const r = cv.getBoundingClientRect(), mx = (e.clientX - r.left) * W / r.width;
+    const yy = Math.max(y0, Math.min(y1, Math.round(x.invert(mx)))), vl = cv.querySelector('.vline');
+    vl.setAttribute('x1', x(yy)); vl.setAttribute('x2', x(yy)); vl.setAttribute('opacity', 1);
+    const rows = secs.map(s => [s, val(yy, s)]).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0));
+    tip.innerHTML = `<h3>${yy}</h3><dl>${rows.map(([s, v]) => `<dt><span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:${s.color}"></span>${esc(s.n)}</dt><dd>${pct(v, 2)}</dd>`).join('')}</dl>`;
+    placeTip(e);
+  };
+  cvClick = null;
+}
+
+// ---------- espacio de productos ----------
+let psT = d3.zoomIdentity, psSel = null;
+function atlasYear() { const ys = ATL.years; return ys.includes(S.year) ? S.year : S.year > ys.at(-1) ? ys.at(-1) : ys[0]; }
+function rcaModel() {
+  // Colombia: datos del Atlas cuando existen. Departamentos o años sin Atlas: VCR con microdatos DANE,
+  // VCR = (x_dp / X_d) / (w_p / W), con el comercio mundial por producto del Atlas.
+  if (S.dpto === 'all' && ATL.cpy[S.year]) { const c = ATL.cpy[S.year]; return {rca: k => c[k]?.[1] ?? 0, x: k => c[k]?.[0] ?? 0, src: `Atlas (comercio espejo), ${S.year}`}; }
+  const mc = monthCap(cur.y), d = S.dpto === 'all' ? -1 : +S.dpto, xm = new Map(); let X = 0;
+  for (const r of cur.rows) if (r[0] <= mc && (d < 0 || DM[r[1]] === d)) { const p = SUB[r[3]].p4; xm.set(p, (xm.get(p) || 0) + r[4]); X += r[4]; }
+  let Wt = 0; for (const k in ATL.world) Wt += ATL.world[k][0];
+  return {rca: k => X > 0 && ATL.world[k]?.[0] > 0 ? (xm.get(k) || 0) / X / (ATL.world[k][0] / Wt) : 0, x: k => xm.get(k) || 0,
+    src: `DANE (microdatos ${periodLabel(cur.y)}) frente al comercio mundial ${ATL.worldYear} del Atlas`};
+}
+const pname = k => P4[k]?.s ?? P4[k]?.n ?? 'Partida ' + k;
+function drawPS() {
+  if (!ensure(ATL, loadAtlas)) return;
+  const W = cv.clientWidth, H = cv.clientHeight, pad = 24, N = ATL.ps, md = rcaModel();
+  const xs = d3.extent(N, n => n[1]), ys = d3.extent(N, n => n[2]);
+  const k0 = Math.min((W - 2 * pad) / (xs[1] - xs[0]), (H - 2 * pad) / (ys[1] - ys[0]));
+  const ox = (W - k0 * (xs[1] - xs[0])) / 2, oy = (H - k0 * (ys[1] - ys[0])) / 2;
+  const px = n => ox + (n[1] - xs[0]) * k0, py = n => H - oy - (n[2] - ys[0]) * k0;
+  const seg = (a, b) => `M${px(N[a]).toFixed(1)},${py(N[a]).toFixed(1)}L${px(N[b]).toFixed(1)},${py(N[b]).toFixed(1)}`;
+  const wmax = d3.max(N, n => ATL.world[n[0]]?.[0] || 0) || 1, q = S.find.trim().toLowerCase();
+  let ed = '', hl = '', nd = '', nR = 0, xR = 0, xT = 0;
+  const nb = psSel != null ? new Set() : null;
+  for (const [a, b] of ATL.edges) {
+    ed += seg(a, b);
+    if (nb && (a === psSel || b === psSel)) { hl += seg(a, b); nb.add(a === psSel ? b : a); }
+  }
+  N.forEach((n, i) => {
+    const r = md.rca(n[0]), on = r >= 1 && !S.hidden.has('s' + n[3]), xv = md.x(n[0]);
+    xT += xv; if (r >= 1) { nR++; xR += xv; }
+    const hit = q && (pname(n[0]).toLowerCase().includes(q) || n[0].startsWith(q));
+    const dim = (q && !hit) || (nb && i !== psSel && !nb.has(i));
+    nd += `<circle class="node${dim ? ' dim' : ''}${hit || i === psSel ? ' hit' : ''}" data-i="${i}" cx="${px(n).toFixed(1)}" cy="${py(n).toFixed(1)}" r="${(2.2 + 7 * Math.sqrt((ATL.world[n[0]]?.[0] || 0) / wmax)).toFixed(1)}" fill="${on ? SEC[n[3]]?.color ?? '#B6B6B7' : PS_GRAY}"/>`;
+  });
+  cv.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Espacio de productos"><g id="psg" transform="${psT}"><path class="edge" d="${ed}"/>${hl ? `<path class="edge hl" d="${hl}"/>` : ''}${nd}</g></svg>`
+    + `<div class="ctr"><button data-z="in" aria-label="Acercar">+</button><button data-z="out" aria-label="Alejar">−</button><button data-z="0" aria-label="Restablecer zoom">⟲</button></div>`
+    + note(`Color: productos con ventaja comparativa revelada (VCR ≥ 1); gris: sin VCR. Tamaño: comercio mundial. Fuente: ${esc(md.src)}. Red y ubicación: Atlas de Complejidad Económica.`);
+  const svg = d3.select(cv.querySelector('svg')), zm = d3.zoom().scaleExtent([1, 12]).on('zoom', ev => { psT = ev.transform; cv.querySelector('#psg').setAttribute('transform', psT); });
+  svg.call(zm).call(zm.transform, psT).on('dblclick.zoom', null);
+  cv.querySelector('.ctr').onclick = e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; b.dataset.z === '0' ? svg.transition().call(zm.transform, d3.zoomIdentity) : svg.transition().call(zm.scaleBy, b.dataset.z === 'in' ? 1.6 : 1 / 1.6); };
+  $('title').innerHTML = `¿En qué productos tiene ${B(nameDpto())} ventaja comparativa en ${B(periodLabel(S.year))}?`;
+  setK(['Productos con VCR ≥ 1', num(nR)], ['Peso en sus exportaciones', xT > 0 ? pct(xR / xT) : '—'], ['Productos en la red', num(N.length)]);
+  secLegend(`<div class="ramp"><i style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${PS_GRAY}"></i>Sin ventaja comparativa</div>`);
+  cvHover = e => {
+    const el = e.target.closest('circle[data-i]'); if (!el) return (tip.hidden = true);
+    const n = N[+el.dataset.i], r = md.rca(n[0]), pci = ATL.world[n[0]]?.[1] ?? P4[n[0]]?.pci;
+    tip.innerHTML = tipHTML(pname(n[0]), 'Partida ' + n[0] + ' · ' + (SEC[n[3]]?.n ?? ''), [['VCR', r ? r.toLocaleString('es-CO', {maximumFractionDigits: 2}) : '0', r >= 1 ? 'up' : ''], ['Exportaciones', fmt(md.x(n[0]))], ['Complejidad (PCI)', pci == null ? '—' : pci.toFixed(2)], ['Comercio mundial', fmt(ATL.world[n[0]]?.[0])]], '<div class="top3">Clic: resaltar productos conectados</div>');
+    placeTip(e);
+  };
+  cvClick = e => { if (e.target.closest('.ctr')) return; const el = e.target.closest('circle[data-i]'); const i = el ? +el.dataset.i : null; psSel = i === psSel ? null : i; drawPS(); };
+}
+
+// ---------- oportunidades de crecimiento: distancia vs. complejidad ----------
+function drawOpp() {
+  if (!ensure(ATL, loadAtlas)) return;
+  const ay = atlasYear(), c = ATL.cpy[ay], q = S.find.trim().toLowerCase();
+  const psec = Object.fromEntries(ATL.ps.map(n => [n[0], n[3]]));
+  const secOf = k => psec[k] ?? P4[k]?.sec ?? '10';
+  const yv = k => S.oy === 'pci' ? (ATL.world[k]?.[1] ?? null) : c[k][3];
+  const pts = Object.keys(c).filter(k => c[k][1] != null && c[k][1] < 1 && c[k][2] != null && yv(k) != null)
+    .map(k => ({k, d: c[k][2], y: yv(k), pci: ATL.world[k]?.[1], cog: c[k][3], w: ATL.world[k]?.[0] || 0, s: secOf(k)}))
+    .filter(p => !S.hidden.has('s' + p.s)).sort((a, b) => b.w - a.w);
+  if (!pts.length) { cv.innerHTML = '<div class="loading">Sin datos.</div>'; cvHover = cvClick = null; return; }
+  const W = cv.clientWidth, H = cv.clientHeight, mg = {l: 64, r: 20, t: 18, b: 52};
+  const x = d3.scaleLinear().domain(d3.extent(pts, p => p.d)).nice().range([mg.l, W - mg.r]);
+  const y = d3.scaleLinear().domain(d3.extent(pts, p => p.y)).nice().range([H - mg.b, mg.t]);
+  const wmax = d3.max(pts, p => p.w) || 1;
+  let h = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Oportunidades de crecimiento">` + yAxis(y, mg.l, W - mg.r, v => v.toLocaleString('es-CO', {maximumFractionDigits: 1}));
+  h += x.ticks(6).map(t => `<g class="ax"><text x="${x(t)}" y="${H - mg.b + 18}" text-anchor="middle">${t.toLocaleString('es-CO')}</text></g>`).join('');
+  h += `<text class="atitle" x="${(mg.l + W - mg.r) / 2}" y="${H - 8}" text-anchor="middle">Distancia → (más lejos de las capacidades actuales)</text>`;
+  h += `<text class="atitle" transform="translate(16 ${(mg.t + H - mg.b) / 2}) rotate(-90)" text-anchor="middle">${S.oy === 'pci' ? 'Complejidad del producto (PCI) →' : 'Ganancia de oportunidad (COG) →'}</text>`;
+  pts.forEach((p, i) => { const hit = q && (pname(p.k).toLowerCase().includes(q) || p.k.startsWith(q));
+    h += `<circle class="node${q && !hit ? ' dim' : ''}${hit ? ' hit' : ''}" data-i="${i}" cx="${x(p.d).toFixed(1)}" cy="${y(p.y).toFixed(1)}" r="${(2.5 + 9 * Math.sqrt(p.w / wmax)).toFixed(1)}" fill="${SEC[p.s]?.color ?? '#B6B6B7'}" fill-opacity=".8"/>`; });
+  cv.innerHTML = h + '</svg>' + note(`Productos en los que Colombia aún no tiene ventaja comparativa (VCR < 1), ${ay}. Tamaño: comercio mundial. Fuente: Atlas de Complejidad Económica (Harvard Growth Lab), HS92. Total nacional.`);
+  $('title').innerHTML = `¿Qué oportunidades de diversificación tiene ${B('Colombia')} en ${B(ay)}?`;
+  const nR = Object.values(c).filter(v => v[1] >= 1).length;
+  // ranking balanceado: cercanía, complejidad y ganancia de oportunidad (puntajes z)
+  const z = f => { const v = pts.map(f), m = d3.mean(v), sd = d3.deviation(v) || 1; return p => (f(p) - m) / sd; };
+  const zd = z(p => -p.d), zp = z(p => p.pci ?? 0), zc = z(p => p.cog ?? 0);
+  const best = pts.filter(p => p.pci != null).map(p => ({...p, sc: .5 * zd(p) + .25 * zp(p) + .25 * zc(p)})).sort((a, b) => b.sc - a.sc).slice(0, 15);
+  setK(['Productos candidatos', num(pts.length)], ['Año de referencia (Atlas)', String(ay)], ['Productos con VCR ≥ 1', num(nR)]);
+  secLegend();
+  $('r-title').textContent = 'Oportunidades con mejor balance (50% cercanía, 25% complejidad, 25% ganancia)';
+  $('rank').tHead.innerHTML = '<tr><th>#</th><th>Producto</th><th class="n">Distancia</th><th class="n">PCI</th><th class="n">COG</th></tr>';
+  $('rank').tBodies[0].innerHTML = best.map((p, i) => `<tr><td class="n">${i + 1}</td><td><span class="sw" style="background:${SEC[p.s]?.color}"></span>${esc(pname(p.k))} <small>${p.k}</small></td><td class="n">${p.d.toFixed(3)}</td><td class="n">${p.pci?.toFixed(2) ?? '—'}</td><td class="n">${p.cog?.toFixed(2) ?? '—'}</td></tr>`).join('');
+  cvHover = e => {
+    const el = e.target.closest('circle[data-i]'); if (!el) return (tip.hidden = true);
+    const p = pts[+el.dataset.i];
+    tip.innerHTML = tipHTML(pname(p.k), 'Partida ' + p.k + ' · ' + (SEC[p.s]?.n ?? ''), [['Distancia', p.d.toFixed(3)], ['Complejidad (PCI)', p.pci?.toFixed(2) ?? '—'], ['Ganancia de oportunidad', p.cog?.toFixed(2) ?? '—'], ['VCR de Colombia', c[p.k][1].toFixed(2)], ['Comercio mundial', fmt(p.w)]]);
+    placeTip(e);
+  };
+  cvClick = null;
+}
+const closeRail = () => { $('rail').classList.remove('open'); $('menu').setAttribute('aria-expanded', 'false'); };
+on('rail', 'click', e => {
+  if (e.target.closest('#menu')) { const o = $('rail').classList.toggle('open'); $('menu').setAttribute('aria-expanded', o); return; }
+  const b = e.target.closest('.ri'); if (!b) return;
+  S.chart = b.dataset.chart; if (S.chart === 'geo' && S.view === 'prod') S.view = 'dpto';
+  S.zoom = null; S.hidden.clear(); psSel = null; closeRail(); tip.hidden = true; render();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeRail(); });
+document.addEventListener('click', e => { if (!e.target.closest('#rail')) closeRail(); });
+on('cbar', 'click', e => { const b = e.target.closest('button'); if (!b) return; S[b.dataset.k] = b.dataset.v; syncControls(); redraw(); });
 
 // ---------- arranque ----------
 (async () => {
@@ -362,11 +684,16 @@ const ro = new ResizeObserver(() => draw()); ro.observe(tm);
     P4 = Object.fromEntries(M.partidas.map(p => [p.c, p]));
     SUB = M.subpartidas.map(s => ({c: s.c, p4: s.c.slice(0, 4), cap: s.c.slice(0, 2), sec: P4[s.c.slice(0, 4)]?.sec ?? '10'}));
     SUBI = Object.fromEntries(M.subpartidas.map((s, i) => [s.c, i]));
+    DM = M.dptos.map(d => M.dptos.findIndex(x => x.n === d.n && x.r === d.r));
+    PIDX = new Map(M.paises.map((p, i) => [p.id, i])); DIDX = new Map(M.dptos.map((d, i) => [d.id, i])); RANK_H = $('rank').tHead.innerHTML;
     $('src').textContent = M.demo || M.fuente; if (M.demo) $('foot-src').textContent = 'Datos de prueba (Atlas, Harvard Growth Lab). Fuente final: DANE, EXPO.';
     readURL();
+    if (!['treemap', 'geo', 'time', 'share', 'ps', 'opp'].includes(S.chart)) S.chart = 'treemap';
+    if (S.chart === 'geo' && S.view === 'prod') S.view = 'dpto';
     if (!years.includes(S.year)) S.year = M.lastMonth[maxY] < 12 && years.length > 1 ? years[years.length - 2] : maxY;
     fillSelects();
-    getJSON('data/series.json').then(s => { series = s; if (cur) drawSeries(); }).catch(() => {});
+    seriesP = getJSON('data/series.json').then(s => { series = s; if (cur) drawSeries(); return s; });
+    seriesP.catch(() => {});
     await render();
   } catch (e) { $('title').textContent = 'No se pudieron cargar los datos'; $('msg').textContent = e.message; }
 })();

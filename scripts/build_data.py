@@ -137,6 +137,9 @@ def build_country_mapper(sample_iso, sample_name, paises):
     return f
 
 
+DANE_PAIS = {}  # código de país DANE (PAIS, sin ceros a la izquierda) -> M49
+
+
 def read_year(zpath, paises):
     frames, seen = [], set()
     for name, df in iter_tables(zpath):
@@ -171,6 +174,14 @@ def read_year(zpath, paises):
     mapper = build_country_mapper(iso.head(5000), nm.head(5000), paises)
     keys = pd.DataFrame({"iso": iso.astype(str), "nm": nm.astype(str)}).drop_duplicates()
     keys["m49"] = [mapper(a, b) for a, b in zip(keys["iso"], keys["nm"])]
+    # Algunos meses (p. ej. jul y oct–dic 2024) traen COD_PAI4 vacío pero sí el código numérico DANE en PAIS:
+    # se aprende la tabla PAIS -> M49 de las filas que traen ambos y se aplica a las demás. Los códigos DANE cambian
+    # entre años, así que manda la tabla del mismo año; la de años anteriores solo llena lo que falte.
+    known = keys[(keys.m49 != -1) & keys.nm.str.strip().ne("")]
+    local = {str(c): int(m) for c, m in known.groupby(known.nm.str.strip().str.lstrip("0")).m49.agg(lambda s: s.mode().iat[0]).items()}
+    miss = keys.m49 == -1
+    keys.loc[miss, "m49"] = [local.get(c, DANE_PAIS.get(c, -1)) for c in keys.loc[miss, "nm"].str.strip().str.lstrip("0")]
+    DANE_PAIS.update(local)
     unk = keys[keys.m49 == -1]
     if len(unk):
         print(f"  ! {len(unk)} códigos de país sin mapear (van a 'No identificado'):", unk.head(15).values.tolist())
