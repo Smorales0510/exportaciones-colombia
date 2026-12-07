@@ -1,6 +1,6 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "treemap", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "8765", "--directory", "app"], "port": 8765 }
+    { "name": "treemap", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "8765", "--directory", "docs"], "port": 8765 }
   ]
 }

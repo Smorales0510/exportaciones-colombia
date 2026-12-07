@@ -2,13 +2,13 @@
 
 Uso:
   python build_data.py --inspect <carpeta_zips>      # muestra archivos, columnas y ejemplos
-  python build_data.py <carpeta_zips> [--out ../app/data]
+  python build_data.py <carpeta_zips> [--out ../docs/data]
 
 Lee Expo_AAAA.zip (microdatos anonimizados del ANDA-DANE), agrega a
 año × mes × departamento de origen (DPTO1) × país destino × subpartida (6 díg.)
 y escribe:
-  app/data/meta.json         catálogos (departamentos, países, productos, sectores, años)
-  app/data/y{AAAA}.json      filas compactas [mes, dpto, pais, sub6, fob_usd, kg_netos]
+  docs/data/meta.json         catálogos (departamentos, países, productos, sectores, años)
+  docs/data/y{AAAA}.json      filas compactas [mes, dpto, pais, sub6, fob_usd, kg_netos]
   data/processed/expo.parquet  agregado completo para análisis
 """
 import sys, io, re, json, zipfile, pathlib, unicodedata, argparse
@@ -258,7 +258,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
     ap.add_argument("--inspect", action="store_true")
-    ap.add_argument("--out", default=str(ROOT / "app" / "data"))
+    ap.add_argument("--out", default=str(ROOT / "docs" / "data"))
     ap.add_argument("--demo", default="", help="nota visible en la app si los datos no son los microdatos DANE")
     a = ap.parse_args()
     if a.inspect:

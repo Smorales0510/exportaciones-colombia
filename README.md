@@ -1,7 +1,9 @@
 # Treemap de exportaciones de Colombia · Colombia Compite
 
 Réplica funcional del *Tree Map* del Atlas of Economic Complexity, adaptada a Colombia:
-productos, destinos y departamentos de origen. La plataforma tiene dos páginas:
+productos, destinos y departamentos de origen. **En línea:** https://smorales0510.github.io/exportaciones-colombia/ (GitHub Pages, carpeta `docs/`).
+
+La plataforma tiene dos páginas:
 - **`index.html`**: microdatos EXPO del DANE de **2011 a ene–oct 2026**, con todos los cruces departamento × producto (hasta subpartida) × país.
 - **`anexos.html`**: serie larga **2006–2026**, construida con los anexos estadísticos. Tiene cruces parciales (ver sección 3).
 
@@ -38,7 +40,7 @@ Se usa el anexo de diciembre de cada año (2006–2025) y el de octubre de 2026.
 ```
 python scripts/build_from_anexos.py CARPETA_ANEXOS_DIC anex-EXPORTACIONES-oct2026.xlsx --prev anex-EXPORTACIONES-oct2025.xls
 ```
-El script escribe `app/data/anexos.json`, de unos 0,4 MB. Los cuadros se ubican por el texto del título, porque la numeración cambia entre años.
+El script escribe `docs/data/anexos.json`, de unos 0,4 MB. Los cuadros se ubican por el texto del título, porque la numeración cambia entre años.
 
 | Cuadro del anexo | Uso | Cobertura |
 |---|---|---|
@@ -52,7 +54,7 @@ Limitaciones de los anexos:
 - No cruzan departamento con producto ni con destino, y tampoco publican subpartidas a 6 dígitos.
 - Algunos cuadros del DANE de un mismo año salen con cortes de revisión distintos. Cuando las partidas suman más que su capítulo, se escalan para que el total nacional cuadre (por ejemplo, 2011–2012: entre 0,95 y 0,99).
 
-Para el cruce completo se usan los microdatos EXPO (sección 5, `index.html`). El motor de la página de anexos es `app/app-anexos.js`. Los datos de prueba del Atlas quedaron en `data/demo/`.
+Para el cruce completo se usan los microdatos EXPO (sección 5, `index.html`). El motor de la página de anexos es `docs/app-anexos.js`. Los datos de prueba del Atlas quedaron en `data/demo/`.
 
 ## 4. Qué hace esta versión
 
@@ -75,8 +77,8 @@ Para el cruce completo se usan los microdatos EXPO (sección 5, `index.html`). E
    python scripts/build_data.py --inspect RUTA_A_LOS_ZIPS
    python scripts/build_data.py RUTA_A_LOS_ZIPS
    ```
-   Escribe `app/data/meta.json`, `app/data/series.json`, `app/data/yAAAA.json` y `data/processed/expo.parquet`.
-3. Servir `app/` (cualquier servidor estático): `python -m http.server 8765 --directory app`.
+   Escribe `docs/data/meta.json`, `docs/data/series.json`, `docs/data/yAAAA.json` y `data/processed/expo.parquet`.
+3. Servir `docs/` (cualquier servidor estático): `python -m http.server 8765 --directory docs`.
 
 Detalles del pipeline:
 - El DANE publica cada mes en varios formatos (csv, txt, dta, sav). Se toma uno solo, en este orden de preferencia: dta, sav, csv, txt.

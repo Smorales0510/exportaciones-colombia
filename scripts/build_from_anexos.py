@@ -1,6 +1,6 @@
-"""Construye app/data/anexos.json a partir de los anexos estadísticos de exportaciones del DANE.
+"""Construye docs/data/anexos.json a partir de los anexos estadísticos de exportaciones del DANE.
 
-Uso:  python scripts/build_from_anexos.py CARPETA_O_ARCHIVOS... [--out app/data]
+Uso:  python scripts/build_from_anexos.py CARPETA_O_ARCHIVOS... [--out docs/data]
 
 Entradas: los anexos de diciembre de cada año (anexos_export_dicAA.xls, anex-EXPORTACIONES-dicAAAA.xls, …)
 y el último anexo mensual del año en curso (p. ej. anex-EXPORTACIONES-oct2026.xlsx), descargados de
@@ -276,7 +276,7 @@ def match_cap_name(name, cap_rows, P):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("inputs", nargs="+")
-    ap.add_argument("--out", default=str(ROOT / "app" / "data"))
+    ap.add_argument("--out", default=str(ROOT / "docs" / "data"))
     ap.add_argument("--prev", help="anexo del mismo mes del año anterior (p. ej. oct2025) para comparar el año en curso con el mismo período")
     a = ap.parse_args()
     files = []
