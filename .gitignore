@@ -1,0 +1,7 @@
+# datos intermedios y pesados (se regeneran con scripts/)
+data/micro_out/
+data/processed/
+data/raw/
+__pycache__/
+*.pyc
+.claude/settings.local.json

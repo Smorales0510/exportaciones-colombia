@@ -1,0 +1,94 @@
+# Treemap de exportaciones de Colombia · Colombia Compite
+
+Réplica funcional del *Tree Map* del Atlas of Economic Complexity, adaptada a Colombia:
+productos, destinos y departamentos de origen. La plataforma tiene dos páginas:
+- **`index.html`**: microdatos EXPO del DANE de **2011 a ene–oct 2026**, con todos los cruces departamento × producto (hasta subpartida) × país.
+- **`anexos.html`**: serie larga **2006–2026**, construida con los anexos estadísticos. Tiene cruces parciales (ver sección 3).
+
+## 1. Ingeniería inversa del Atlas (observada en vivo, Atlas v24.4.5, dic. 2026)
+
+| Aspecto | Lo que hace el Atlas realmente |
+|---|---|
+| Framework | React + **React Router v7 (framework mode, Vite)**, Emotion (CSS-in-JS), MUI, downshift (autocompletar) |
+| Datos | **Apollo Client 4** → `POST /api/graphql` (API pública, sin autenticación) |
+| Consultas del treemap | `CPY` = `countryProductYear(countryId, productClass, productLevel, yearMin, yearMax)` → `exportValue, importValue, exportRca, cog, distance…`; `GetProductYearData` = `productYear(...)` → `pci, exportValue` (para colorear por complejidad). Catálogos: `productHs92/Hs12/Hs22`, `locationCountry`, `locationGroup` |
+| Render | **SVG, no Canvas**: ~1.100 `<rect>` (un `<g>` por partida a 4 díg.) + etiquetas en `<foreignObject>` con `<p>` HTML (para que el texto haga *word-wrap*). Borde blanco 1px |
+| Layout | `d3-hierarchy` (`stratify` + `treemap`) empaquetado en el bundle; hoja = producto, agrupado por sector |
+| Tooltip | Componente `TooltipStateBridge`: puente de estado para no re-renderizar el árbol al mover el mouse |
+| Estado | En la URL: `?exporter=country-170&importer=group-1&year=2022&productClass=HS92` |
+| Sectores | 11 (10 de bienes + Servicios), color fijo por sector |
+
+## 2. Revisión del documento de la otra IA
+
+Acierta en lo general (SPA React, GraphQL, D3, estado en URL, squarify, tooltip sin re-render, esquema estrella). Correcciones:
+
+- **No usa Canvas** en el treemap ni `react-canvas-treemap`: es SVG + `foreignObject`. Para ~1.200 nodos SVG basta; Canvas solo se justifica con >5.000.
+- No es Next.js sino **React Router v7 + Vite**; los estilos son **Emotion**, no styled-components.
+- El nivel 1 (sector) **no se dibuja como bloque con borde grueso**: se dibujan solo las hojas; el sector se percibe por color y contigüidad. (Aquí sí agregué un contorno de grupo de 2px para leerlo mejor.)
+- `view=markets` y el *swap* exportador/importador no aplican al treemap actual; el Atlas usa `importer=group-1` (Mundo).
+- "Dólares constantes" no aparece en el treemap actual.
+- Datlas Colombia ya no está operativo; la fuente subnacional correcta son los **microdatos EXPO del DANE (ANDA)**, catálogos 472 (2011–2024) y 859 (2025–2026). Su descarga exige **reCAPTCHA** (no se puede automatizar).
+- La NANDINA (10 díg.) coincide con el SA a 6 díg., pero **cambia de versión** (SA 2012 → 2017 → 2022): para series largas hay que tener en cuenta las correlativas.
+
+## 3. Datos en uso: anexos estadísticos del DANE (2006–2026)
+
+Fuente: https://www.dane.gov.co/index.php/estadisticas-por-tema/comercio-internacional/exportaciones. Los anexos no tienen captcha.
+Se usa el anexo de diciembre de cada año (2006–2025) y el de octubre de 2026. El anexo de octubre de 2025 sirve de base para comparar ene–oct 2026 con el mismo período.
+
+```
+python scripts/build_from_anexos.py CARPETA_ANEXOS_DIC anex-EXPORTACIONES-oct2026.xlsx --prev anex-EXPORTACIONES-oct2025.xls
+```
+El script escribe `app/data/anexos.json`, de unos 0,4 MB. Los cuadros se ubican por el texto del título, porque la numeración cambia entre años.
+
+| Cuadro del anexo | Uso | Cobertura |
+|---|---|---|
+| Según capítulos del arancel | total nacional por capítulo | todos los capítulos, 2006–2026 |
+| Principales capítulos × principales partidas | partidas a 4 dígitos (código asignado por nombre con el Arancel de Aduanas) | 2008–2026; lo no listado va a "Demás" de cada capítulo |
+| Según países de destino | vista Destinos | 42–61 países por año; grupos y "resto de países" van a "Otros destinos" |
+| Principales países × principales capítulos | Productos filtrado por destino, Destinos filtrado por producto, tooltip | 2007–2026; solo los destinos principales |
+| Según departamento de origen | vista Departamentos | 2012+ excluye petróleo y derivados; 2006–2011 solo exportaciones no tradicionales |
+
+Limitaciones de los anexos:
+- No cruzan departamento con producto ni con destino, y tampoco publican subpartidas a 6 dígitos.
+- Algunos cuadros del DANE de un mismo año salen con cortes de revisión distintos. Cuando las partidas suman más que su capítulo, se escalan para que el total nacional cuadre (por ejemplo, 2011–2012: entre 0,95 y 0,99).
+
+Para el cruce completo se usan los microdatos EXPO (sección 5, `index.html`). El motor de la página de anexos es `app/app-anexos.js`. Los datos de prueba del Atlas quedaron en `data/demo/`.
+
+## 4. Qué hace esta versión
+
+- Vistas: **Productos** (sector → capítulo / partida / subpartida), **Destinos** (región → país), **Departamentos** (región → departamento).
+- Filtros: destino (país o región), producto (sector, capítulo o partida principal) y año.
+- Pregunta dinámica como título (*¿Qué exportó Antioquia a Estados Unidos en 2025?*), valor FOB total, variación anual e ítems.
+- Color por grupo, por **complejidad (PCI del Atlas)** o por **variación anual**.
+- Clic: hace zoom al grupo; en el último nivel salta a la vista complementaria (producto → a dónde va; país → qué compra; departamento → qué exporta).
+- Buscador dentro del gráfico, leyenda que oculta/aísla (clic / doble clic), barras de evolución anual (clic = cambiar de año), reproducción de años, ranking de los 15 primeros, copiar CSV y descargar SVG.
+- Año parcial (2026 ene–oct): la variación se compara con ene–oct de 2025.
+- Tooltip con valor, participación, variación, PCI y los 3 principales destinos o capítulos.
+
+## 5. Microdatos EXPO (página principal)
+
+1. Descargar a mano (tiene reCAPTCHA) todos los `Expo_AAAA.zip` de
+   - https://microdatos.dane.gov.co/index.php/catalog/472/get-microdata (2011–2024)
+   - https://microdatos.dane.gov.co/index.php/catalog/859/get-microdata (2025–2026)
+2. Revisar el formato y luego construir:
+   ```
+   python scripts/build_data.py --inspect RUTA_A_LOS_ZIPS
+   python scripts/build_data.py RUTA_A_LOS_ZIPS
+   ```
+   Escribe `app/data/meta.json`, `app/data/series.json`, `app/data/yAAAA.json` y `data/processed/expo.parquet`.
+3. Servir `app/` (cualquier servidor estático): `python -m http.server 8765 --directory app`.
+
+Detalles del pipeline:
+- El DANE publica cada mes en varios formatos (csv, txt, dta, sav). Se toma uno solo, en este orden de preferencia: dta, sav, csv, txt.
+- Algunos zips repiten meses anidados dentro de otros meses (por ejemplo 2026). Se omiten las repeticiones.
+- Algunos meses traen los números como texto en formato español ("8.499,90"). Se convierten.
+- Totales obtenidos, en miles de millones de US$: 2011 56,91 · 2015 36,02 · 2020 31,06 · 2024 49,56 · 2025 50,20 · 2026 (ene–oct) 47,42. Coinciden con los anexos con diferencias menores al 1%.
+- El departamento "No diligenciado / otros" (DPTO1 = 0) concentra sobre todo el petróleo crudo.
+
+Variables usadas de EXPO: `FECH` (AAMM), `DPTO1` (departamento de origen, DIVIPOLA), `PAIS`/`COD_PAI4` (destino), `POSAR` (subpartida 10 díg.), `FOBDOL` (US$ FOB), `PNK` (kilos netos).
+
+## 6. Referencias auxiliares (`data/ref/`)
+
+- `arancel_es.json`: nombres oficiales en español de capítulos, partidas y subpartidas, extraídos del Arancel de Aduanas (Decreto 1881 de 2021, normograma DIAN) con `scripts/parse_arancel.py`.
+- `atlas_products.json`, `atlas_pci.json`, `paises.json`: sectores, PCI y países (M49/ISO) del API público del Atlas (`scripts/fetch_taxonomy.py`, `scripts/fetch_countries.py`). Citar: Growth Lab at Harvard University, *The Atlas of Economic Complexity*.
+- `scripts/demo_from_atlas.py`: genera un set de **prueba** con el mismo esquema (solo para desarrollo; se reemplaza al correr el pipeline con los zips del DANE).

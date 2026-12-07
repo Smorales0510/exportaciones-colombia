@@ -1,0 +1,10 @@
+0901 Café, incluso tostado o descafeinado; cáscara y cascarilla de café; sucedáneos del café que contengan café en cualquier proporción
+2709 None
+0603 Flores y capullos, cortados para ramos o adornos, frescos, secos, blanqueados, teñidos, impregnados o preparados de otra forma
+7108 Oro (incluido el oro platinado) en bruto, semilabrado o en polvo
+8703 Automóviles de turismo y demás vehículos automóviles diseñados principalmente para transporte de personas (excepto los de la partida 87.02), incluidos los del tipo familiar ("break" o "station wagon") y los de carreras
+2701 Hullas; briquetas, ovoides y combustibles sólidos similares, obtenidos de la hulla
+3004 Medicamentos (excepto los productos de las partidas 30.02, 30.05 o 30.06) constituidos por productos mezclados o sin mezclar, preparados para usos terapéuticos o profilácticos, dosificados (incluidos los destinados a ser administrados por vía transdérmica) o acondicionados para la venta al por menor
+[('01', 'Animales vivos.'), ('02', 'Carne y despojos comestibles.'), ('03', 'Pescados y crustáceos, moluscos y demás invertebrados acuáticos.'), ('04', 'Leche y productos lácteos; huevos de ave; miel natural; productos comestibles de origen animal, no expresados ni comprendidos en otra parte.'), ('05', 'Los demás productos de origen animal no expresados ni comprendidos en otra parte.')]
+['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30', '31', '32', '33', '34', '35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '45', '46', '47', '48', '49', '50', '51', '52', '53', '54', '55', '56', '57', '58', '59', '60', '61', '62', '63', '64', '65', '66', '67', '68', '69', '70', '71', '72', '73', '74', '75', '76', '77', '78', '79', '80', '81', '82', '83', '84', '85', '86', '87', '88', '89', '90', '91', '92', '93', '94', '95', '96', '97', '98']
+Sin descafeinar
