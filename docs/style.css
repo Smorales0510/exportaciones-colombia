@@ -34,7 +34,8 @@ a{color:var(--navy);text-underline-offset:3px}
 .views button{border:0;background:none;padding:8px 14px;cursor:pointer;font-weight:500;font-size:16px;min-height:44px;border-bottom:3px solid transparent;color:var(--ink);transition:color .2s var(--ease)}
 .views button:hover{color:var(--coral)}
 .views button[aria-selected=true]{color:var(--coral);font-weight:700;border-bottom-color:var(--coral)}
-.shell{display:grid;grid-template-columns:96px 270px minmax(0,1fr);position:relative}
+.shell{display:grid;grid-template-columns:270px minmax(0,1fr);position:relative}
+.shell.has-rail{grid-template-columns:96px 270px minmax(0,1fr)}
 .panel{padding:20px max(1.2vw,16px);display:flex;flex-direction:column;gap:16px}
 .fld{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:var(--ink)}
 .fld select{font-size:16px;font-weight:400;color:var(--ink);background:var(--card);border:1.5px solid var(--ctl);border-radius:8px;padding:9px 10px;min-height:44px;width:100%}
@@ -117,7 +118,7 @@ td .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-righ
 .foot p{margin:0}
 .foot a{color:#f4d130}
 #foot-src{color:#a9b4bb;margin-left:auto}
-@media(max-width:900px){.shell{grid-template-columns:1fr}.main{order:1;padding:16px max(2vw,16px)}.panel{order:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.src{grid-column:1/-1}.below{grid-template-columns:1fr}a.tofilters{display:inline-block}.app-name{border-left:0;padding-left:0}}
+@media(max-width:900px){.shell,.shell.has-rail{grid-template-columns:1fr}.main{order:1;padding:16px max(2vw,16px)}.panel{order:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.src{grid-column:1/-1}.below{grid-template-columns:1fr}a.tofilters{display:inline-block}.app-name{border-left:0;padding-left:0}}
 @media(max-width:600px){.logo{height:36px}.app-name span{display:none}.kpis{gap:12px;flex-wrap:wrap}.fig{height:440px}.bars span{display:none}table{font-size:13px}#foot-src{margin-left:0}}
 @media(prefers-reduced-motion:reduce){.nd,.views button{transition:none}}
 

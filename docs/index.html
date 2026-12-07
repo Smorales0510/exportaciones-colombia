@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Explorador interactivo de Colombia Compite para las exportaciones de Colombia con un treemap jerárquico: productos por sector, capítulo y partida, países de destino o departamentos de origen, de 2006 a 2026. Se filtra por destino, producto y año, se busca dentro del gráfico y se colorea por sector, complejidad o crecimiento. Similar al Tree Map del Atlas de Complejidad Económica, con los anexos estadísticos de exportaciones del DANE.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="top">
@@ -23,7 +23,7 @@
   </nav>
 </header>
 
-<div class="shell">
+<div class="shell has-rail">
 <nav class="rail" id="rail" aria-label="Visualizaciones">
   <button class="menu" id="menu" aria-expanded="false" aria-controls="rail"><span>Menú</span><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 9h22M5 16h22M5 23h22"/></svg></button>
   <button class="ri" data-chart="treemap" title="Composición comercial"><span class="rt"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="26" height="20" rx="1"/><path d="M15 6v20M15 16h14M22 16v10"/></svg><b>Composición comercial</b></span><span class="rd">Muestra la composición de las exportaciones por producto, destino o departamento, en un año dado.</span></button>
