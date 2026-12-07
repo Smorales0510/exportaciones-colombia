@@ -246,6 +246,7 @@ function updateSide(total) {
   } else {
     const lo = S.color === 'pci' ? 'Baja complejidad' : '−60% o menos', hi = S.color === 'pci' ? 'Alta complejidad' : '+60% o más';
     $('legend').innerHTML = `<div class="ramp">${lo}<span class="bar" style="background:linear-gradient(90deg,${[0, .25, .5, .75, 1].map(RAMP).join(',')})"></span>${hi}<span>· gris: sin dato</span></div>`;
+    if (S.color === 'gro' && leaves.length && leaves.every(d => growth(d.data) == null)) $('legend').innerHTML = `<p class="warn">No hay datos del año anterior comparables con ${S.year}${S.view === 'dpto' ? ' para los departamentos' : ''}, así que la variación anual no se puede calcular. Elija otro año o cambie el color a Grupo.</p>`;
   }
   // tabla
   const rows = leaves.slice().sort((a, b) => b.value - a.value);
@@ -577,7 +578,7 @@ function rcaModel() {
   if (S.dpto === 'all' && ATL.cpy[S.year]) { const c = ATL.cpy[S.year]; return {rca: k => c[k]?.[1] ?? 0, x: k => c[k]?.[0] ?? 0, src: `Atlas (comercio espejo), ${S.year}`}; }
   const mc = monthCap(cur.y), d = S.dpto === 'all' ? -1 : +S.dpto, xm = new Map(); let X = 0;
   for (const r of cur.rows) if (r[0] <= mc && (d < 0 || DM[r[1]] === d)) { const p = SUB[r[3]].p4; xm.set(p, (xm.get(p) || 0) + r[4]); X += r[4]; }
-  let Wt = 0; for (const k in ATL.world) Wt += ATL.world[k][0];
+  let Wt = 0; for (const k in ATL.world) if (/^\d{4}$/.test(k)) Wt += ATL.world[k][0];  // solo bienes: el Atlas también trae servicios
   return {rca: k => X > 0 && ATL.world[k]?.[0] > 0 ? (xm.get(k) || 0) / X / (ATL.world[k][0] / Wt) : 0, x: k => xm.get(k) || 0,
     src: `DANE (microdatos ${periodLabel(cur.y)}) frente al comercio mundial ${ATL.worldYear} del Atlas`};
 }

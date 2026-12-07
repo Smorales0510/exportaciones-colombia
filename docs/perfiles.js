@@ -352,7 +352,7 @@ let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => D && 
 (async () => {
   try {
     const j = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' → ' + r.status); return r.json(); });
-    [M, P, ATL, GEO] = await Promise.all([j('data/meta.json'), j('data/perfiles.json'), j('data/atlas.json'), j('data/col.geo.json')]);
+    [M, P, ATL, GEO] = await Promise.all([j('data/meta.json'), j('data/perfiles.json?v=3'), j('data/atlas.json'), j('data/col.geo.json')]);
     prep();
     const REG = ['Andina', 'Caribe', 'Pacífica', 'Orinoquía', 'Amazonía', 'Insular'];
     $('dpto').innerHTML = REG.map(r => `<optgroup label="${r}">${P.dptos.filter(d => d.r === r).map(d => `<option value="${d.id}">${esc(d.n)}</option>`).join('')}</optgroup>`).join('');

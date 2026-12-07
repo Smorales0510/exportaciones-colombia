@@ -3,8 +3,9 @@
 Réplica funcional del *Tree Map* del Atlas of Economic Complexity, adaptada a Colombia:
 productos, destinos y departamentos de origen. **En línea:** https://smorales0510.github.io/exportaciones-colombia/ (GitHub Pages, carpeta `docs/`).
 
-La plataforma tiene tres páginas (la tercera, `perfiles.html`, se describe en la sección 6):
-- **`index.html`**: microdatos EXPO del DANE de **2011 a ene–oct 2026**, con todos los cruces departamento × producto (hasta subpartida) × país.
+La portada (`index.html`) deja elegir entre tres herramientas. Los enlaces antiguos a `index.html?...` con filtros redirigen al explorador.
+- **`explorador.html`**: microdatos EXPO del DANE de **2011 a ene–oct 2026**, con todos los cruces departamento × producto (hasta subpartida) × país.
+- **`perfiles.html`**: perfiles de los 33 departamentos (sección 6).
 - **`anexos.html`**: serie larga **2006–2026**, construida con los anexos estadísticos. Tiene cruces parciales (ver sección 3).
 
 ## 1. Ingeniería inversa del Atlas (observada en vivo, Atlas v24.4.5, dic. 2026)
@@ -54,7 +55,7 @@ Limitaciones de los anexos:
 - No cruzan departamento con producto ni con destino, y tampoco publican subpartidas a 6 dígitos.
 - Algunos cuadros del DANE de un mismo año salen con cortes de revisión distintos. Cuando las partidas suman más que su capítulo, se escalan para que el total nacional cuadre (por ejemplo, 2011–2012: entre 0,95 y 0,99).
 
-Para el cruce completo se usan los microdatos EXPO (sección 5, `index.html`). El motor de la página de anexos es `docs/app-anexos.js`. Los datos de prueba del Atlas quedaron en `data/demo/`.
+Para el cruce completo se usan los microdatos EXPO (sección 5, `explorador.html`). El motor de la página de anexos es `docs/app-anexos.js`. Los datos de prueba del Atlas quedaron en `data/demo/`.
 
 ## 4. Qué hace esta versión
 
@@ -124,7 +125,7 @@ Adaptación de los *Country Profiles* del Atlas (p. ej. `atlas.hks.harvard.edu/c
 | Resumen | Hallazgos con enlaces a cada sección |
 
 Indicadores (`python scripts/build_perfiles.py`, escribe `docs/data/perfiles.json`):
-- VCR = (x_dp / X_d) / (w_p / W), con el comercio mundial del Atlas (último año disponible), sobre los tres últimos años completos.
+- VCR = (x_dp / X_d) / (w_p / W), sobre los tres últimos años completos. w_p y W salen del comercio mundial de bienes del Atlas (`productYear`, último año disponible). W excluye los servicios que el Atlas incluye en el mismo catálogo (TIC, viajes, transporte, financieros, no especificados, unos US$17 billones). Con ese ajuste, la VCR calculada con los microdatos para Colombia coincide con la del Atlas en el 98% de las partidas en las que ambas fuentes reportan exportaciones.
 - ICE departamental = PCI promedio de los productos con VCR ≥ 1. Es una aproximación: el Atlas calcula el ICE con el método de reflexiones sobre todos los países.
 - Distancia = Σ φ (1 − M) / Σ φ, con las proximidades de la red del Atlas (`top_edges_pruned.json`, 3–5 vecinos por producto).
 - ICO = Σ (1 − distancia) · PCI sobre los productos sin VCR.

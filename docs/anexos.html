@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Explorador interactivo de Colombia Compite para las exportaciones de Colombia con un treemap jerárquico: productos por sector, capítulo y partida, países de destino o departamentos de origen, de 2006 a 2026. Se filtra por destino, producto y año, se busca dentro del gráfico y se colorea por sector, complejidad o crecimiento. Similar al Tree Map del Atlas de Complejidad Económica, con los anexos estadísticos de exportaciones del DANE.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <header class="top">
@@ -15,7 +15,7 @@
     <img class="logo lg-light" src="assets/logo-color.png" alt="Colombia Compite" width="147" height="49">
     <img class="logo lg-dark" src="assets/logo-color-on-dark.png" alt="Colombia Compite" width="147" height="49">
   </a>
-  <div class="app-name"><strong>Explorador de exportaciones</strong><span>Serie larga 2006–2026 (anexos DANE) · <a href="index.html">Ver microdatos con todos los cruces</a> · <a href="perfiles.html">Perfiles departamentales</a></span></div>
+  <div class="app-name"><strong>Explorador de exportaciones</strong><nav class="apps" aria-label="Herramientas"><a href="index.html">Inicio</a><a href="explorador.html">Explorador 2011–2026</a><a href="anexos.html" aria-current="page">Serie larga 2006–2026</a><a href="perfiles.html">Perfiles departamentales</a></nav></div>
   <nav class="views" role="tablist" aria-label="Qué visualizar">
     <button id="v-prod" data-view="prod" role="tab">Productos</button>
     <button id="v-dest" data-view="dest" role="tab">Destinos</button>
@@ -86,6 +86,6 @@
   <p id="foot-src">Fuente: DANE, Exportaciones (anexos estadísticos). Complejidad: Growth Lab, Harvard.</p>
 </footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
-<script src="app-anexos.js?v=4"></script>
+<script src="app-anexos.js?v=5"></script>
 </body>
 </html>

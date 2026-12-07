@@ -29,7 +29,7 @@ dptos = meta["dptos"]
 canon = [next(j for j, x in enumerate(dptos) if x["n"] == d["n"] and x["r"] == d["r"]) for d in dptos]
 real = sorted({canon[i] for i, d in enumerate(dptos) if d["r"] != "Sin región"}, key=lambda i: dptos[i]["n"])
 
-world = {k: v[0] for k, v in atl["world"].items() if v[0]}
+world = {k: v[0] for k, v in atl["world"].items() if v[0] and k.isdigit()}  # solo bienes (el Atlas incluye servicios)
 pci = {k: v[1] for k, v in atl["world"].items() if v[1] is not None}
 W = sum(world.values())
 

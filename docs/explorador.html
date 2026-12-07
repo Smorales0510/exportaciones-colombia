@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exportaciones de Colombia · Colombia Compite</title>
+<meta name="claude:search" content="Explorador interactivo de Colombia Compite para las exportaciones de Colombia con un treemap jerárquico: productos por sector, capítulo y partida, países de destino o departamentos de origen, de 2006 a 2026. Se filtra por destino, producto y año, se busca dentro del gráfico y se colorea por sector, complejidad o crecimiento. Similar al Tree Map del Atlas de Complejidad Económica, con los anexos estadísticos de exportaciones del DANE.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="https://compite.com.co" title="Colombia Compite">
+    <img class="logo lg-light" src="assets/logo-color.png" alt="Colombia Compite" width="147" height="49">
+    <img class="logo lg-dark" src="assets/logo-color-on-dark.png" alt="Colombia Compite" width="147" height="49">
+  </a>
+  <div class="app-name"><strong>Explorador de exportaciones</strong><nav class="apps" aria-label="Herramientas"><a href="index.html">Inicio</a><a href="explorador.html" aria-current="page">Explorador 2011–2026</a><a href="anexos.html">Serie larga 2006–2026</a><a href="perfiles.html">Perfiles departamentales</a></nav></div>
+  <nav class="views" role="tablist" aria-label="Qué visualizar">
+    <button id="v-prod" data-view="prod" role="tab">Productos</button>
+    <button id="v-dest" data-view="dest" role="tab">Destinos</button>
+    <button id="v-dpto" data-view="dpto" role="tab">Departamentos</button>
+  </nav>
+</header>
+
+<div class="shell has-rail">
+<nav class="rail" id="rail" aria-label="Visualizaciones">
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="rail"><span>Menú</span><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 9h22M5 16h22M5 23h22"/></svg></button>
+  <button class="ri" data-chart="treemap" title="Composición comercial"><span class="rt"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="26" height="20" rx="1"/><path d="M15 6v20M15 16h14M22 16v10"/></svg><b>Composición comercial</b></span><span class="rd">Muestra la composición de las exportaciones por producto, destino o departamento, en un año dado.</span></button>
+  <button class="ri" data-chart="geo" title="Mapa comercial"><span class="rt"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="7" width="26" height="18" rx="9"/><path d="M8 12c3 0 4 2 6 2s2 3 0 4-1 4-3 4M18 9c0 3 3 3 4 5s3 2 4 0M20 25c0-3 2-4 4-4"/></svg><b>Mapa comercial</b></span><span class="rd">Mapa de Colombia por departamento de origen, o del mundo por país de destino, con el valor exportado en un año dado.</span></button>
+  <button class="ri" data-chart="time" title="Comercio en el tiempo"><span class="rt"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 25V6M3 25h26"/><path d="M4 21l6-5 6 3 6-7 6 3v10H4z" class="f"/><path d="M4 15l6-4 6 3 6-6 6 2"/></svg><b>Comercio en el tiempo</b></span><span class="rd">Muestra la evolución de las exportaciones por producto, destino o departamento a lo largo de los años.</span></button>
+  <button class="ri" data-chart="share" title="Participación global"><span class="rt"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 25V6M3 25h26"/><path d="M5 20l6-6 5 4 6-9 6 5"/><path d="M5 23l6-3 5 1 6-4 6 1" stroke-dasharray="2 2"/></svg><b>Participación global</b></span><span class="rd">Muestra la participación de Colombia en el mercado mundial en 10 sectores de productos.</span></button>
+  <button class="ri" data-chart="ps" title="Espacio de productos"><span class="rt"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="7" cy="22" r="3"/><circle cx="16" cy="11" r="3"/><circle cx="25" cy="20" r="3"/><circle cx="25" cy="7" r="2"/><path d="M9 20l5-7M18 13l5 5M18 10l5-2"/></svg><b>Espacio de productos</b></span><span class="rd">Muestra la conexión entre productos según la similitud del conocimiento necesario para producirlos; ayuda a ver rutas para diversificar la economía a partir de lo que ya se exporta.</span></button>
+  <button class="ri" data-chart="opp" title="Oportunidades de crecimiento"><span class="rt"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 25V6M3 25h26"/><circle cx="9" cy="19" r="2"/><circle cx="14" cy="12" r="3"/><circle cx="21" cy="17" r="2"/><circle cx="24" cy="9" r="2.5"/><circle cx="12" cy="21" r="1.5"/></svg><b>Oportunidades de crecimiento</b></span><span class="rd">Muestra las oportunidades de diversificación exportadora de Colombia según lo que exporta hoy.</span></button>
+</nav>
+  <aside class="panel" id="filtros" aria-label="Filtros">
+    <label class="fld" id="dpto-box">Departamento de origen
+      <select id="f-dpto"></select></label>
+    <label class="fld" id="dest-box">Destino
+      <select id="f-dest"></select></label>
+    <label class="fld" id="prod-box">Producto
+      <select id="f-prod"></select></label>
+    <div class="fld" id="year-box">Año
+      <div class="row"><select id="f-year" aria-label="Año"></select><button id="play" class="icon" aria-label="Reproducir años" title="Reproducir años">▶</button></div>
+    </div>
+    <div class="fld" id="detail-box">Nivel de detalle
+      <div class="seg" id="f-detail">
+        <button data-v="sec">Sector</button><button data-v="cap">Capítulo</button><button data-v="p4">Partida</button><button data-v="p6">Subpartida</button>
+      </div>
+    </div>
+    <div class="fld" id="color-box">Color
+      <div class="seg" id="f-color">
+        <button data-v="cat">Grupo</button><button data-v="pci" id="c-pci" title="Índice de complejidad del producto (Atlas)">PCI</button><button data-v="gro" title="Variación frente al mismo período del año anterior">Var. anual</button>
+      </div>
+    </div>
+    <div class="fld" id="period-box">Período
+      <div class="seg" id="f-period">
+        <button data-v="full">Año</button><button data-v="ytd" id="p-ytd">Acumulado</button>
+      </div>
+    </div>
+    <p class="src" id="src"></p>
+  </aside>
+
+  <main class="main">
+    <section class="head">
+      <div>
+        <h1 id="title">Cargando datos…</h1>
+        <nav class="crumbs" id="crumbs" aria-label="Ruta"></nav>
+      </div>
+      <div class="kpis">
+        <div class="kband"><span id="k-total-l">Valor FOB</span><b id="k-total">—</b></div>
+        <div><span id="k-gro-l">vs. año anterior</span><b id="k-gro">—</b></div>
+        <div><span id="k-n-l">Ítems</span><b id="k-n">—</b></div>
+      </div>
+    </section>
+    <div class="tools">
+      <input id="find" type="search" placeholder="Buscar en el gráfico" list="find-list" autocomplete="off" aria-label="Buscar en el gráfico">
+      <datalist id="find-list"></datalist>
+      <button id="copy-csv" class="ghost">Copiar CSV</button>
+      <button id="dl-svg" class="ghost">Descargar SVG</button>
+      <a class="tofilters" href="#filtros">Filtros ↓</a>
+      <div class="seg cbar" id="cbar" hidden></div>
+      <span id="msg" role="status"></span>
+    </div>
+    <div class="fig" id="fig"><div id="tm" class="tm"></div><div id="cv" class="cv" hidden></div><div id="tip" class="tip" hidden></div></div>
+    <p class="note fignote" id="fignote"></p>
+    <div class="legend" id="legend"></div>
+    <section class="below">
+      <div class="series" id="series-box">
+        <h2 id="s-title">Evolución anual</h2>
+        <div class="bars" id="bars"></div>
+      </div>
+      <div class="rank">
+        <h2 id="r-title">Principales ítems</h2>
+        <div class="scroll"><table id="rank"><thead><tr><th>#</th><th>Ítem</th><th class="n">US$</th><th class="n">%</th><th class="n">Var.</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+  </main>
+</div>
+<footer class="foot">
+  <img class="logo lg-dark-only" src="assets/logo-color-on-dark.png" alt="Colombia Compite" width="120" height="40">
+  <p>Colombia Compite · <a href="https://compite.com.co">www.compite.com.co</a></p>
+  <p id="foot-src">Fuente: DANE, Estadísticas de Exportaciones (EXPO), microdatos. Complejidad, participación global y espacio de productos: Atlas of Economic Complexity, Growth Lab, Harvard.</p>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="app.js?v=9"></script>
+</body>
+</html>

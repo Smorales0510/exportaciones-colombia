@@ -260,6 +260,7 @@ function updateSide(total) {
   } else {
     const lo = S.color === 'pci' ? 'Baja complejidad' : '−60% o menos', hi = S.color === 'pci' ? 'Alta complejidad' : '+60% o más';
     $('legend').innerHTML = `<div class="ramp">${lo}<span class="bar" style="background:linear-gradient(90deg,${[0, .25, .5, .75, 1].map(RAMP).join(',')})"></span>${hi}<span>· gris: sin dato</span></div>`;
+    if (S.color === 'gro' && leaves.length && leaves.every(d => growth(d.data) == null)) $('legend').innerHTML = `<p class="warn">No hay datos del año anterior comparables con ${S.year}${S.view === 'dpto' ? ' para los departamentos' : ''}, así que la variación anual no se puede calcular. Elija otro año o cambie el color a Grupo.</p>`;
   }
   const rows = leaves.slice().sort((a, b) => b.value - a.value);
   $('rank').tBodies[0].innerHTML = rows.slice(0, 15).map((d, i) => { const inf = info(d.data.key), g2 = growth(d.data);
