@@ -248,9 +248,6 @@ function updateSide(total) {
     if (ok && cp > 0) g = vt / cp - 1;
   }
   $('k-total').textContent = fmt(total);
-  $('k-gro').textContent = gro(g); $('k-gro').className = g > 0 ? 'up' : g < 0 ? 'dn' : '';
-  $('k-gro-l').textContent = cur.partial ? `vs. ${periodLabel(y).replace(y, y - 1)}` : `vs. ${y - 1}`;
-  $('k-n').textContent = num(leaves.length);
   $('note').textContent = notes();
   $('crumbs').innerHTML = S.zoom ? `<button data-z="">Todo</button><span>›</span><span>${esc(groupName(S.zoom.split('|')[0]))}</span>` : '';
   if (S.color === 'cat') {
@@ -263,12 +260,12 @@ function updateSide(total) {
     if (S.color === 'gro' && leaves.length && leaves.every(d => growth(d.data) == null)) $('legend').innerHTML = `<p class="warn">No hay datos del año anterior comparables con ${S.year}${S.view === 'dpto' ? ' para los departamentos' : ''}, así que la variación anual no se puede calcular. Elija otro año o cambie el color a Grupo.</p>`;
   }
   const rows = leaves.slice().sort((a, b) => b.value - a.value);
-  $('rank').tBodies[0].innerHTML = rows.slice(0, 15).map((d, i) => { const inf = info(d.data.key), g2 = growth(d.data);
+  if ($('rank')) $('rank').tBodies[0].innerHTML = rows.slice(0, 15).map((d, i) => { const inf = info(d.data.key), g2 = growth(d.data);
     return `<tr><td class="n">${i + 1}</td><td><span class="sw" style="background:${nodeColor(d)}"></span>${esc(inf.short)}</td><td class="n">${fmt(d.value)}</td><td class="n">${pct(d.value / total)}</td><td class="n ${g2 > 0 ? 'up' : g2 < 0 ? 'dn' : ''}">${gro(g2)}</td></tr>`; }).join('');
   $('find-list').innerHTML = rows.slice(0, 400).map(d => `<option value="${esc(info(d.data.key).short)}">`).join('');
-  drawSeries();
 }
 function drawSeries() {
+  if (!$('bars')) return;
   const tot = new Map(years.map(y => [y, rowsFor(y).reduce((s, r) => s + r[3], 0)]));
   const mx = Math.max(...tot.values(), 1);
   const what = S.view === 'dpto' ? 'Departamentos (sin petróleo)' : [nameProd(), nameDest() && '→ ' + nameDest()].filter(Boolean).join(' ') || 'Total nacional';
@@ -322,7 +319,7 @@ on('f-year', 'change', e => { S.year = +e.target.value; render(); });
 for (const [id, key] of [['f-detail', 'detail'], ['f-color', 'color']])
   on(id, 'click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S[key] = b.dataset.v; if (key === 'detail') S.zoom = null; render(); });
 on('crumbs', 'click', e => { if (e.target.closest('button')) { S.zoom = null; render(); } });
-on('bars', 'click', e => { const b = e.target.closest('button'); if (b) { S.year = +b.dataset.y; render(); } });
+$('bars')?.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.year = +b.dataset.y; render(); } });
 let clickT = null;
 on('legend', 'click', e => { const b = e.target.closest('button[data-g]'); if (!b) return; clearTimeout(clickT);
   clickT = setTimeout(() => { const g = b.dataset.g; S.hidden.has(g) ? S.hidden.delete(g) : S.hidden.add(g); S.zoom = null; draw(); }, 220); });

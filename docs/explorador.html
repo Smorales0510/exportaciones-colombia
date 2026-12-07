@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Explorador interactivo de Colombia Compite para las exportaciones de Colombia con un treemap jerárquico: productos por sector, capítulo y partida, países de destino o departamentos de origen, de 2006 a 2026. Se filtra por destino, producto y año, se busca dentro del gráfico y se colorea por sector, complejidad o crecimiento. Similar al Tree Map del Atlas de Complejidad Económica, con los anexos estadísticos de exportaciones del DANE.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <header class="top">
@@ -69,8 +69,8 @@
       </div>
       <div class="kpis">
         <div class="kband"><span id="k-total-l">Valor FOB</span><b id="k-total">—</b></div>
-        <div><span id="k-gro-l">vs. año anterior</span><b id="k-gro">—</b></div>
-        <div><span id="k-n-l">Ítems</span><b id="k-n">—</b></div>
+        <div id="k-gro-box"><span id="k-gro-l">vs. año anterior</span><b id="k-gro">—</b></div>
+        <div id="k-n-box"><span id="k-n-l">Ítems</span><b id="k-n">—</b></div>
       </div>
     </section>
     <div class="tools">
@@ -86,10 +86,6 @@
     <p class="note fignote" id="fignote"></p>
     <div class="legend" id="legend"></div>
     <section class="below">
-      <div class="series" id="series-box">
-        <h2 id="s-title">Evolución anual</h2>
-        <div class="bars" id="bars"></div>
-      </div>
       <div class="rank">
         <h2 id="r-title">Principales ítems</h2>
         <div class="scroll"><table id="rank"><thead><tr><th>#</th><th>Ítem</th><th class="n">US$</th><th class="n">%</th><th class="n">Var.</th></tr></thead><tbody></tbody></table></div>
@@ -104,6 +100,6 @@
 </footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

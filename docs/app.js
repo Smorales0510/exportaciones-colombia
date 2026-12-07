@@ -253,10 +253,9 @@ function updateSide(total) {
   $('rank').tBodies[0].innerHTML = rows.slice(0, 15).map((d, i) => { const inf = info(d.data.key), g2 = growth(d.data);
     return `<tr><td class="n">${i + 1}</td><td><span class="sw" style="background:${nodeColor(d)}"></span>${esc(inf.short)}</td><td class="n">${fmt(d.value)}</td><td class="n">${pct(d.value / total)}</td><td class="n ${g2 > 0 ? 'up' : g2 < 0 ? 'dn' : ''}">${gro(g2)}</td></tr>`; }).join('');
   $('find-list').innerHTML = rows.slice(0, 400).map(d => `<option value="${esc(info(d.data.key).short)}">`).join('');
-  drawSeries();
 }
 function drawSeries() {
-  if (!series) return;
+  if (!series || !$('bars')) return;
   const d = S.dpto === 'all' ? -1 : +S.dpto;
   let dset = null;
   if (S.dest.startsWith('c:')) dset = new Set(M.paises.map((p, i) => p.cont === S.dest.slice(2) ? i : -1));
@@ -324,7 +323,7 @@ on('f-year', 'change', e => { S.year = +e.target.value; render(); });
 for (const [id, key] of [['f-detail', 'detail'], ['f-color', 'color'], ['f-period', 'period']])
   on(id, 'click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S[key] = b.dataset.v; if (key === 'detail') S.zoom = null; render(); });
 on('crumbs', 'click', e => { if (e.target.closest('button')) { S.zoom = null; render(); } });
-on('bars', 'click', e => { const b = e.target.closest('button'); if (b) { S.year = +b.dataset.y; render(); } });
+$('bars')?.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.year = +b.dataset.y; render(); } });
 let clickT = null;
 on('legend', 'click', e => { const b = e.target.closest('button[data-g]'); if (!b) return; clearTimeout(clickT);
   clickT = setTimeout(() => { const g = b.dataset.g; S.hidden.has(g) ? S.hidden.delete(g) : S.hidden.add(g); S.zoom = null; redraw(); }, 220); });
@@ -410,8 +409,8 @@ function chartUI() {
   $('find').hidden = !(c === 'treemap' || c === 'ps' || c === 'opp');
   $('copy-csv').hidden = !(c === 'treemap' || c === 'geo');
   $('dl-svg').hidden = c !== 'treemap';
-  $('series-box').hidden = !(c === 'treemap' || c === 'geo');
-  document.querySelector('.below').hidden = !(c === 'treemap' || c === 'geo' || c === 'opp');
+  $('k-gro-box').hidden = $('k-n-box').hidden = c === 'treemap' || c === 'geo';  // como el Atlas: solo el total
+  document.querySelector('.below').hidden = c !== 'opp';  // la tabla solo acompaña las oportunidades
   const opts = c === 'time' ? [['tmode', 'v', 'Valor'], ['tmode', 's', 'Participación']]
     : c === 'opp' ? [['oy', 'pci', 'Eje Y: complejidad'], ['oy', 'cog', 'Eje Y: ganancia de oportunidad']] : null;
   $('cbar').hidden = !opts;
@@ -693,7 +692,7 @@ on('cbar', 'click', e => { const b = e.target.closest('button'); if (!b) return;
     if (S.chart === 'geo' && S.view === 'prod') S.view = 'dpto';
     if (!years.includes(S.year)) S.year = M.lastMonth[maxY] < 12 && years.length > 1 ? years[years.length - 2] : maxY;
     fillSelects();
-    seriesP = getJSON('data/series.json').then(s => { series = s; if (cur) drawSeries(); return s; });
+    seriesP = getJSON('data/series.json').then(s => { series = s; return s; });
     seriesP.catch(() => {});
     await render();
   } catch (e) { $('title').textContent = 'No se pudieron cargar los datos'; $('msg').textContent = e.message; }
