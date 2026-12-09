@@ -9,6 +9,7 @@ Indicadores por departamento (partidas a 4 dígitos):
   ICE      = PCI promedio de los productos con M = 1 (aproximación al índice de complejidad económica).
   distancia_dp = sum_{p'} φ_pp' (1 - M_dp') / sum_{p'} φ_pp', con las proximidades φ de la red del Atlas (5 vecinos).
   ICO      = sum_p (1 - distancia_dp) (1 - M_dp) PCI_p   (índice de complejidad de oportunidades).
+  Destinos: valor por país en el último año y en Y5 (= último − 5), para cada departamento y para el país.
   Nuevos productos: VCR < 0,5 en los tres primeros años y VCR >= 1 en los tres últimos, con al menos US$1 M al año.
 """
 import json, pathlib, statistics
@@ -36,6 +37,8 @@ W = sum(world.values())
 # x[d][año][p4], destinos y totales por sector
 x = defaultdict(lambda: defaultdict(lambda: defaultdict(float)))
 dest = defaultdict(lambda: defaultdict(float))
+dest5 = defaultdict(lambda: defaultdict(float))  # destinos en el año base de la dinámica (Y5)
+natdest = defaultdict(float)
 nat = defaultdict(lambda: defaultdict(float))
 for y in years:
     rows = json.loads((D / f"y{y}.json").read_text(encoding="utf-8"))["rows"]
@@ -43,7 +46,8 @@ for y in years:
         d, p = canon[dp], sub4[s6]
         x[d][y][p] += fob
         nat[y][sec4.get(p, "10")] += fob
-        if y == LAST: dest[d][pa] += fob
+        if y == LAST: dest[d][pa] += fob; natdest[pa] += fob
+        if y == Y5: dest5[d][pa] += fob
     print(y, "ok")
 
 
@@ -87,7 +91,7 @@ for d in real:
     out.append({
         "i": d, "id": dptos[d]["id"], "n": dptos[d]["n"], "r": dptos[d]["r"],
         "tot": tot, "sec": {s: [round(v) for v in a] for s, a in sec.items()},
-        "p4": last, "dest": sorted(([int(k), round(v)] for k, v in dest[d].items()), key=lambda t: -t[1])[:10],
+        "p4": last, "dest": sorted(([int(k), round(dest[d].get(k, 0)), round(dest5[d].get(k, 0))] for k in set(dest[d]) | set(dest5[d]) if dest[d].get(k, 0) >= 1 or dest5[d].get(k, 0) >= 1), key=lambda t: (-t[1], -t[2])),
         "eci": None if eci is None else round(eci, 3), "eci0": None if eci0 is None else round(eci0, 3), "coi": round(coi, 2), "nrca": len(M), "nrca0": len(M0),
         "rca": {p: round(v, 2) for p, v in r_now.items() if v >= 0.05},
         "dist": {p: round(v, 3) for p, v in dist.items()},
@@ -96,7 +100,7 @@ for d in real:
 
 natsec = {s: [round(nat[y].get(s, 0)) for y in years] for s in sorted({s for y in years for s in nat[y]})}
 res = {"years": years, "last": LAST, "base": BASE, "recent": RECENT, "y5": Y5, "worldYear": atl["worldYear"],
-       "nat": {"tot": [round(sum(nat[y].values())) for y in years], "sec": natsec}, "dptos": out}
+       "nat": {"tot": [round(sum(nat[y].values())) for y in years], "sec": natsec, "dest": sorted(([int(k), round(v)] for k, v in natdest.items() if v >= 1), key=lambda t: -t[1])}, "dptos": out}
 f = D / "perfiles.json"
 f.write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 print("ok", len(out), "departamentos", f.stat().st_size // 1024, "KB")

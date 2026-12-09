@@ -2,78 +2,15 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Exportaciones de Colombia · Colombia Compite</title>
-<meta name="claude:search" content="Explorador interactivo de Colombia Compite para las exportaciones de Colombia con un treemap jerárquico: productos por sector, capítulo y partida, países de destino o departamentos de origen, de 2006 a 2026. Se filtra por destino, producto y año, se busca dentro del gráfico y se colorea por sector, complejidad o crecimiento. Similar al Tree Map del Atlas de Complejidad Económica, con los anexos estadísticos de exportaciones del DANE.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=8">
+<title>Explorador de exportaciones · Colombia Compite</title>
+<meta name="robots" content="noindex">
+<script>
+  // La serie larga se unió al explorador (2006–2026). Se conservan la vista, el año, el detalle y el color;
+  // los filtros de destino y producto usaban otros índices, así que no se trasladan.
+  var u = new URLSearchParams(location.search), o = new URLSearchParams();
+  ['view', 'year', 'detail', 'color'].forEach(function (k) { if (u.get(k)) o.set(k, u.get(k)); });
+  location.replace('explorador.html' + (o.toString() ? '?' + o : ''));
+</script>
 </head>
-<body>
-<header class="top">
-  <a class="brand" href="https://compite.com.co" title="Colombia Compite">
-    <img class="logo lg-light" src="assets/logo-color.png" alt="Colombia Compite" width="147" height="49">
-    <img class="logo lg-dark" src="assets/logo-color-on-dark.png" alt="Colombia Compite" width="147" height="49">
-  </a>
-  <div class="app-name"><strong>Explorador de exportaciones</strong><nav class="apps" aria-label="Herramientas"><a href="index.html">Inicio</a><a href="explorador.html">Explorador 2011–2026</a><a href="anexos.html" aria-current="page">Serie larga 2006–2026</a><a href="perfiles.html">Perfiles departamentales</a></nav></div>
-  <nav class="views" role="tablist" aria-label="Qué visualizar">
-    <button id="v-prod" data-view="prod" role="tab">Productos</button>
-    <button id="v-dest" data-view="dest" role="tab">Destinos</button>
-    <button id="v-dpto" data-view="dpto" role="tab">Departamentos</button>
-  </nav>
-</header>
-
-<div class="shell">
-  <aside class="panel" id="filtros" aria-label="Filtros">
-    <label class="fld">Destino
-      <select id="f-dest"></select></label>
-    <label class="fld">Producto
-      <select id="f-prod"></select></label>
-    <div class="fld">Año
-      <div class="row"><select id="f-year" aria-label="Año"></select><button id="play" class="icon" aria-label="Reproducir años" title="Reproducir años">▶</button></div>
-    </div>
-    <div class="fld" id="detail-box">Nivel de detalle
-      <div class="seg" id="f-detail">
-        <button data-v="sec">Sector</button><button data-v="cap">Capítulo</button><button data-v="p4">Partida</button>
-      </div>
-    </div>
-    <div class="fld">Color
-      <div class="seg" id="f-color">
-        <button data-v="cat">Grupo</button><button data-v="pci" id="c-pci" title="Índice de complejidad del producto (Atlas)">PCI</button><button data-v="gro" title="Variación frente al mismo período del año anterior">Var. anual</button>
-      </div>
-    </div>
-    <p class="src" id="src"></p>
-  </aside>
-
-  <main class="main">
-    <section class="head">
-      <div>
-        <h1 id="title">Cargando datos…</h1>
-        <nav class="crumbs" id="crumbs" aria-label="Ruta"></nav>
-      </div>
-      <div class="kpis">
-        <div class="kband"><span>Valor FOB</span><b id="k-total">—</b></div>
-      </div>
-    </section>
-    <div class="tools">
-      <input id="find" type="search" placeholder="Buscar en el gráfico" list="find-list" autocomplete="off" aria-label="Buscar en el gráfico">
-      <datalist id="find-list"></datalist>
-      <button id="copy-csv" class="ghost">Copiar CSV</button>
-      <button id="dl-svg" class="ghost">Descargar SVG</button>
-      <a class="tofilters" href="#filtros">Filtros ↓</a>
-      <span id="msg" role="status"></span>
-    </div>
-    <p class="note" id="note" role="note"></p>
-    <div class="fig" id="fig"><div id="tm" class="tm"></div><div id="tip" class="tip" hidden></div></div>
-    <div class="legend" id="legend"></div>
-  </main>
-</div>
-<footer class="foot">
-  <img class="logo lg-dark-only" src="assets/logo-color-on-dark.png" alt="Colombia Compite" width="120" height="40">
-  <p>Colombia Compite · <a href="https://compite.com.co">www.compite.com.co</a></p>
-  <p id="foot-src">Fuente: DANE, Exportaciones (anexos estadísticos). Complejidad: Growth Lab, Harvard.</p>
-</footer>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
-<script src="app-anexos.js?v=6"></script>
-</body>
+<body><p><a href="explorador.html">Ir al explorador de exportaciones</a></p></body>
 </html>

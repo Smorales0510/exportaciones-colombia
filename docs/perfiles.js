@@ -14,8 +14,10 @@ const fmt = v => {
 const pct = (v, d = 1) => v == null || !isFinite(v) ? '—' : v > 0 && v * 100 < 0.5 * 10 ** -d ? `<${(10 ** -d).toLocaleString('es-CO')}%` : (v * 100).toLocaleString('es-CO', {maximumFractionDigits: d}) + '%';
 const dec = (v, d = 2) => v == null || !isFinite(v) ? '—' : v.toLocaleString('es-CO', {minimumFractionDigits: d, maximumFractionDigits: d});
 const ord = n => n + '.º';
+const num = v => Math.round(v).toLocaleString('es-CO');
 const B = t => `<b>${esc(t)}</b>`;
 const RAMP = d3.interpolateRgbBasis(['#b10b4f', '#d8735a', '#f4ece2', '#2476c5', '#02285e']);
+const CONT_COL = {'Norteamérica':'#02285E','Centroamérica y Caribe':'#2476C5','Suramérica':'#FDDD00','Europa':'#715793','Asia':'#FA7303','África':'#E5A949','Oceanía':'#B10B4F','Otros':'#B6B6B7'};
 const NODATA = '#d9d9d9', PS_GRAY = 'light-dark(#e1e1e1,#3c5162)';
 const lum = hex => { const c = d3.rgb(hex); return (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255; };
 const MIN_RANK = 50e6;  // exportación media mínima (US$/año, últimos 3 años) para entrar en los rankings
@@ -31,6 +33,7 @@ const SECTIONS = [
   {k: 'canasta', g: 'est', t: () => `Canasta exportadora en ${P.last}`},
   {k: 'complejidad', g: 'est', t: () => `Complejidad exportadora en ${P.last}`},
   {k: 'crecimiento', g: 'est', t: () => `Dinámica de crecimiento, ${P.y5}–${P.last}`},
+  {k: 'destinos', g: 'din', t: () => `Destinos de exportación en ${P.last}`},
   {k: 'participacion', g: 'din', t: () => 'Participación en las exportaciones nacionales'},
   {k: 'nuevos', g: 'din', t: () => 'Diversificación en nuevos productos'},
   {k: 'espacio', g: 'estr', t: () => 'Espacio de productos'},
@@ -212,6 +215,40 @@ R.crecimiento = () => {
   $('pextra').innerHTML = ''; $('plegend').innerHTML = '';
   $('pnote').textContent = 'Crecimiento acotado entre −40% y +60% para la escala. Rankings: departamentos con exportaciones medias de al menos US$50 M al año.';
 };
+R.destinos = () => {
+  const d = D, tot = d.tot[I()], n5 = P.last - P.y5;
+  const items = d.dest.filter(([, v]) => v > 0).map(([i, v, v5]) => ({i, v, v5, p: M.paises[i] || {n: '—', cont: 'Otros'}}));
+  const known = items.filter(it => it.p.id !== -1), [W, H] = size();
+  if (!items.length) { canvas('<div class="empty">Sin destinos registrados.</div>'); hover = null; $('plegend').innerHTML = ''; return; }
+  // treemap por continente → país, coloreado como en el explorador
+  const root = d3.hierarchy({children: d3.groups(items, it => it.p.cont).map(([c, ch]) => ({c, children: ch}))}).sum(x => x.v || 0).sort((a, b) => b.value - a.value);
+  d3.treemap().tile(d3.treemapSquarify.ratio(1)).size([W, H]).round(true)(root);
+  const lv = root.leaves();
+  let h = '';
+  lv.forEach((x, k) => {
+    const w = x.x1 - x.x0, ht = x.y1 - x.y0, col = CONT_COL[x.data.p.cont] || '#B6B6B7', ink = lum(col) > .55 ? '#213541' : '#fff';
+    const fs = Math.max(10, Math.min(24, Math.sqrt(w * ht) / 9));
+    const lab = w > 46 && ht > fs * 1.3 + 8 ? `<div class="lb" style="font-size:${fs.toFixed(1)}px;color:${ink}"><b style="-webkit-line-clamp:2">${esc(x.data.p.n)}</b>${ht > fs * 3.2 + 8 ? `<i>${pct(x.value / tot)}</i>` : ''}</div>` : '';
+    h += `<div class="nd" data-i="${k}" style="left:${x.x0}px;top:${x.y0}px;width:${w}px;height:${ht}px;background:${col}">${lab}</div>`;
+  });
+  canvas(`<div class="tm" style="position:absolute;inset:0">${h}</div>`);
+  hover = e => { const el = e.target.closest('.nd'); if (!el) return null; const x = lv[+el.dataset.i].data, g = cagr(x.v5, x.v, n5);
+    return tipHTML(x.p.n, x.p.cont, [['Valor FOB ' + P.last, fmt(x.v)], ['Participación', pct(x.v / tot)], ['Valor FOB ' + P.y5, fmt(x.v5)], [`Crecimiento anual ${P.y5}–${P.last}`, g == null ? '—' : pct(g)]]); };
+  const conts = d3.rollups(items, v => d3.sum(v, x => x.v), x => x.p.cont).sort((a, b) => b[1] - a[1]);
+  $('plegend').innerHTML = conts.map(([c]) => `<button tabindex="-1"><i style="background:${CONT_COL[c] || '#B6B6B7'}"></i>${esc(c)}</button>`).join('');
+  // texto: concentración, regiones y cambios desde Y5
+  const t3 = known.slice(0, 3), s3 = d3.sum(t3, x => x.v) / tot;
+  const nat = P.nat.dest.filter(([i]) => M.paises[i]?.id !== -1), natTot = P.nat.tot[I()], ns3 = d3.sum(nat.slice(0, 3), x => x[1]) / natTot;
+  const nd = known.filter(x => x.v >= 1e4).length;
+  const ch = known.map(x => ({...x, dv: x.v - x.v5})).sort((a, b) => b.dv - a.dv), up = ch[0], dn = ch.at(-1);
+  const nuevos = known.filter(x => x.v5 < 1e5 && x.v >= 1e6).length;
+  let t = `<p>En ${P.last}, ${B(d.n)} vendió a ${B(num(nd))} ${nd === 1 ? 'país' : 'países'} (con al menos US$10 mil cada uno). ${t3.length === 1 ? `Su destino principal fue ${B(t3[0].p.n)} (${pct(t3[0].v / tot)}).` : ''}${t3.length > 1 ? `Sus principales destinos fueron ${(l => l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l.at(-1) : l[0])(t3.map(x => `${B(x.p.n)} (${pct(x.v / tot)})`))}, que concentran el ${B(pct(s3))} de lo exportado, ${s3 > ns3 ? 'más' : 'menos'} que en el total nacional (${pct(ns3)}).` : ''}</p>`;
+  t += `<p>Por regiones, ${conts.slice(0, 2).map(([c, v]) => `${B(c)} recibe el ${pct(v / tot)}`).join(' y ').replace(/ y (<b>[^<]*<\/b>) recibe/, ' y $1, ')}.</p>`;
+  if (up && up.dv > 0) t += `<p>Entre ${P.y5} y ${P.last}, el destino que más creció fue ${B(up.p.n)} (${fmt(up.dv).replace('US$', '+US$')})${dn && dn.dv < 0 ? `, y el que más cayó, ${B(dn.p.n)} (−${fmt(-dn.dv)})` : ''}.${nuevos ? ` ${B(num(nuevos))} ${nuevos === 1 ? 'mercado pasó' : 'mercados pasaron'} de casi nada (menos de US$100 mil) a más de US$1 M al año.` : ''}</p>`;
+  $('ptext').innerHTML = t;
+  $('pextra').innerHTML = `<table class="dtab"><thead><tr><th>Destino</th><th class="n">%</th><th class="n">Crec. anual ${String(P.y5).slice(2)}–${String(P.last).slice(2)}</th></tr></thead><tbody>${known.slice(0, 8).map(x => { const g = cagr(x.v5, x.v, n5); return `<tr><td><i style="background:${CONT_COL[x.p.cont] || '#B6B6B7'}"></i>${esc(x.p.n)}</td><td class="n">${pct(x.v / tot)}</td><td class="n ${g > 0 ? 'up' : g < 0 ? 'dn' : ''}">${g == null ? '—' : pct(g)}</td></tr>`; }).join('')}</tbody></table>`;
+  $('pnote').textContent = `Valor FOB ${P.last} por país de destino; crecimiento anual compuesto frente a ${P.y5}. Fuente: DANE, microdatos EXPO.`;
+};
 R.participacion = () => {
   const d = D, ys = P.years, [W, H] = size(), mg = {l: 60, r: 210, t: 20, b: 34};
   const secs = M.sectores.filter(s => (d.sec[s.id]?.[I()] || 0) / d.tot[I()] >= .01 || d3.max(d.sec[s.id] || [0]) / d3.max(d.tot) >= .02);
@@ -312,6 +349,7 @@ R.resumen = () => {
   const t = `<ul>
     <li>${B(d.n)} exportó ${B(fmt(tot))} en ${P.last} (${pct(tot / P.nat.tot[I()])} del país). ${go('canasta', 'Ver canasta')}</li>
     ${top ? `<li>Su principal producto es ${esc(pname(top[0]).toLowerCase())} (${pct(top[1] / tot)}). ${go('complejidad', 'Ver complejidad')}</li>` : ''}
+    ${d.dest[0] ? `<li>Principal destino: ${esc(M.paises[d.dest[0][0]]?.n ?? '—')} (${pct(d.dest[0][1] / tot)}). ${go('destinos', 'Ver destinos')}</li>` : ''}
     <li>Crecimiento anual ${P.y5}–${P.last}: ${B(pct(d.g5))} (Colombia: ${pct(P.natG5)}). ${go('crecimiento', 'Ver dinámica')}</li>
     <li>Productos nuevos desde ${P.base[0]}–${P.base.at(-1)}: ${B(d.new.length)}. ${go('nuevos', 'Ver nuevos productos')}</li>
     <li>Enfoque recomendado: ${B(APPROACH[d.ap].t.toLowerCase())}. ${go('estrategia', 'Ver enfoque')}</li>
@@ -352,7 +390,7 @@ let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => D && 
 (async () => {
   try {
     const j = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' → ' + r.status); return r.json(); });
-    [M, P, ATL, GEO] = await Promise.all([j('data/meta.json'), j('data/perfiles.json?v=3'), j('data/atlas.json'), j('data/col.geo.json')]);
+    [M, P, ATL, GEO] = await Promise.all([j('data/meta.json'), j('data/perfiles.json?v=5'), j('data/atlas.json'), j('data/col.geo.json')]);
     prep();
     const REG = ['Andina', 'Caribe', 'Pacífica', 'Orinoquía', 'Amazonía', 'Insular'];
     $('dpto').innerHTML = REG.map(r => `<optgroup label="${r}">${P.dptos.filter(d => d.r === r).map(d => `<option value="${d.id}">${esc(d.n)}</option>`).join('')}</optgroup>`).join('');

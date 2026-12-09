@@ -76,7 +76,9 @@ function pathOf(r) {
 function info(key) {
   const t = key[0], v = key.slice(1);
   if (t === 's') { const s = SEC[v]; return {name: s.n, short: s.n, code: 'Sector', color: s.color, grp: v}; }
-  if (t === 'c') { const c = CAP[v]; return {name: c.n, short: c.n, code: 'Capítulo ' + v, sec: c.sec}; }
+  if (t === 'c') { const c = CAP[v]; return {name: c?.n ?? v, short: c?.n ?? v, code: 'Capítulo ' + v, sec: c?.sec}; }
+  if (t === 'r' || t === 'z') { const it = A.IT[+v]; return {name: it.n, short: it.s, code: t === 'z' ? 'Sin desagregar en el anexo' : 'Resto del capítulo ' + +it.cap, sec: it.sec}; }
+  if (t === 'o') { const p = A.meta.paises[+v]; return {name: p.n, short: p.n, code: '', cont: 'Otros'}; }
   if (t === 'p') { const p = P4[v]; return {name: p ? p.n : v, short: p ? p.s : v, code: 'Partida ' + v, sec: p?.sec, pci: p?.pci}; }
   if (t === 'u') { const s = M.subpartidas[SUBI[v]]; const p = P4[v.slice(0, 4)]; const sn = s?.n ?? v, generic = sn.length < 34 || /^(L[oa]s dem[aá]s|Otr[oa]s|Con |Sin |De |En )/i.test(sn);
     return {name: (p ? p.s + ' — ' : '') + sn, short: generic && p ? p.s + ': ' + sn.charAt(0).toLowerCase() + sn.slice(1) : sn, code: 'Subpartida ' + v.slice(0, 4) + '.' + v.slice(4), sec: p?.sec, pci: p?.pci}; }
@@ -87,6 +89,91 @@ function info(key) {
 const groupName = g => S.view === 'prod' ? SEC[g.slice(1)].n : g;
 const groupColor = g => S.view === 'prod' ? SEC[g.slice(1)].color : S.view === 'dest' ? (CONT_COL[g] || '#B6B6B7') : (REG_COL[g] || '#B6B6B7');
 let SUBI = {};
+
+// ---------- 2006–2010: anexos estadísticos del DANE (antes de los microdatos; cruces parciales) ----------
+let A = null, YALL = [];  // A: anexos con índices traducidos a los catálogos de los microdatos
+const isOld = y => A && !M.years.includes(y);
+const normN = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+function setupAnexos(raw) {
+  const am = raw.meta, iso = new Map(), nm = new Map();
+  M.paises.forEach((p, i) => { if (p.iso) iso.set(p.iso, i); nm.set(normN(p.n), i); });
+  const X = am.paises.map(p => p.id === -1 ? -1 : iso.get(p.iso) ?? nm.get(normN(p.n)) ?? -1);
+  const XR = new Map(); X.forEach((j, i) => { if (j >= 0) XR.set(j, i); });
+  const dn = new Map(); M.dptos.forEach((d, i) => { if (DM[i] === i) dn.set(normN(d.n), i); });
+  const nod = M.dptos.findIndex((d, i) => DM[i] === i && d.r === 'Sin región');
+  const Dm = (am.dptos || []).map(d => dn.get(normN(d.n)) ?? nod);
+  // 2008–2010: el cruce país × capítulo repite el total del país como «demás capítulos»; se quita para no contarlo dos veces
+  const zi = am.items.findIndex(it => it.lvl === 'z');
+  for (const Y of Object.values(raw.data)) if (Y.XC?.length) {
+    const tx = new Map(Y.X.map(([x, v]) => [x, v]));
+    Y.XC = Y.XC.filter(([x, i, v]) => !(i === zi && tx.get(x) > 0 && Math.abs(v - tx.get(x)) / tx.get(x) < 0.02));
+  }
+  A = {meta: am, data: raw.data, IT: am.items, X, XR, Dm, ZI: am.items.findIndex(it => it.lvl === 'z'), OTROS: am.paises.findIndex(p => p.id === -1),
+    years: am.years.filter(y => y < M.years[0])};
+  YALL = [...A.years, ...M.years];
+}
+function anxDest() {
+  if (S.dest === 'all') return null;
+  if (S.dest.startsWith('c:')) { const c = S.dest.slice(2); return new Set(A.meta.paises.map((p, i) => p.cont === c ? i : -1).filter(i => i >= 0)); }
+  return new Set(A.XR.has(+S.dest) ? [A.XR.get(+S.dest)] : []);
+}
+function anxProd(fine) {  // fine=false: a nivel de capítulo (los cruces con destino solo existen por capítulo)
+  if (S.prod === 'all') return null;
+  const k = S.prod[0], v = S.prod.slice(2), IT = A.IT;
+  if (k === 's') return i => IT[i].sec === v;
+  if (k === 'c') return i => IT[i].cap === v;
+  const p4 = v.slice(0, 4);
+  return fine ? i => IT[i].k === p4 : i => IT[i].cap === p4.slice(0, 2);
+}
+// filas [dpto, país, ítem, valor, valor comparable del año anterior|null] (mismo criterio que la antigua página de la serie larga)
+function anxRows(y) {
+  const Y = A.data[y], out = [], ds = anxDest();
+  if (!Y) return out;
+  if (S.view === 'dpto') { if (S.dest === 'all' && S.prod === 'all') for (const [d, v, p] of Y.D) out.push([d, -1, -1, v, p]); return out; }
+  if (S.view === 'prod') {
+    if (!ds) { const pf = anxProd(true); for (const [i, v, p] of Y.P) if (!pf || pf(i)) out.push([-1, -1, i, v, p]); return out; }
+    const pf = anxProd(false), known = new Map(), knownP = new Map();
+    for (const [x, i, v, p] of Y.XC || []) if (ds.has(x)) { known.set(x, (known.get(x) || 0) + v); knownP.set(x, p == null || knownP.get(x) === null ? null : (knownP.get(x) || 0) + p); if (!pf || pf(i)) out.push([-1, x, i, v, p]); }
+    if (!pf) for (const [x, v, p] of Y.X) if (ds.has(x)) { const r = v - (known.get(x) || 0), rp = p == null || knownP.get(x) === null ? null : p - (knownP.get(x) || 0); if (r > 500) out.push([-1, x, A.ZI, r, rp != null && rp > 0 ? rp : null]); }
+    return out;
+  }
+  const pf = anxProd(false);
+  if (!pf) { for (const [x, v, p] of Y.X) if (!ds || ds.has(x)) out.push([-1, x, -1, v, p]); return out; }
+  let tot = 0, totP = 0, kn = 0, knP = 0;
+  for (const [i, v, p] of Y.P) if (pf(i)) { tot += v; totP = p == null || totP === null ? null : totP + p; }
+  for (const [x, i, v, p] of Y.XC || []) if (pf(i)) { kn += v; knP = p == null || knP === null ? null : knP + p; if (!ds || ds.has(x)) out.push([-1, x, -1, v, p]); }
+  if (tot - kn > 500 && (!ds || ds.has(A.OTROS))) out.push([-1, A.OTROS, -1, tot - kn, totP != null && knP != null && totP - knP > 0 ? totP - knP : null]);
+  return out;
+}
+function anxPath(r) {
+  if (S.view === 'dest') { const j = A.X[r[1]]; return j >= 0 ? [M.paises[j].cont, 'x' + j] : ['Otros', 'o' + r[1]]; }
+  if (S.view === 'dpto') { const j = A.Dm[r[0]]; return [M.dptos[j].r, 'd' + j]; }
+  const it = A.IT[r[2]], s = 's' + it.sec;
+  if (S.detail === 'sec') return [s];
+  if (it.lvl === 'z') return [s, 'z' + r[2]];
+  if (S.detail === 'cap' || it.lvl === 'c') return [s, 'c' + it.cap];
+  if (it.lvl === 'r') return [s, 'r' + r[2]];
+  return P4[it.k] ? [s, 'p' + it.k] : [s, 'c' + it.cap];
+}
+function anxCompute(y) {
+  const res = {y, now: new Map(), prev: new Map(), rows: [], partial: false, old: true};
+  if (S.dpto !== 'all') { res.msg = `Para ${y} solo hay anexos estadísticos del DANE, que no cruzan el departamento con productos ni destinos. Elija «Todo el país» o un año desde ${M.years[0]}.`; return res; }
+  if (S.view === 'dpto' && (S.dest !== 'all' || S.prod !== 'all')) { res.msg = `Para ${y} los anexos no cruzan el departamento con productos ni destinos. Quite el filtro o elija un año desde ${M.years[0]}.`; return res; }
+  for (const r of anxRows(y)) {
+    const p = anxPath(r), k = p.join('|');
+    let o = res.now.get(k); if (!o) res.now.set(k, o = {path: p, v: 0, kg: 0});
+    o.v += r[3];
+    let q = res.prev.get(k); if (!q) res.prev.set(k, q = {path: p, v: 0});
+    q.v = r[4] == null || q.v === null ? null : q.v + r[4];
+  }
+  return res;
+}
+function anxNote() {
+  if (!cur?.old) return '';
+  const pre = A.meta.years.includes(2008) ? 2008 : M.years[0];
+  return `${cur.y}: anexos estadísticos del DANE (los microdatos empiezan en ${M.years[0]}). Cruces parciales: productos por capítulo${cur.y >= pre ? ' y partidas principales' : ''}; destinos con los principales países; por departamento solo exportaciones no tradicionales.`;
+}
+
 
 // ---------- agregación ----------
 function aggregate(rows, pass) {
@@ -104,6 +191,7 @@ function aggregate(rows, pass) {
 let cur = null; // resultado vigente
 async function compute() {
   const y = S.year;
+  if (isOld(y)) return anxCompute(y);
   const [dy, dp] = await Promise.all([loadYear(y), years.includes(y - 1) ? loadYear(y - 1) : null]);
   const now = aggregate(dy.rows, makePass(y));
   // el año anterior se compara con los mismos meses del año actual
@@ -146,7 +234,7 @@ function draw() {
   const W = tm.clientWidth, H = tm.clientHeight;
   const top = buildTree(cur);
   if (!top.children || !top.children.length) {
-    tm.innerHTML = '<div class="empty">No hay exportaciones registradas con estos filtros.</div>';
+    tm.innerHTML = `<div class="empty">${esc(cur.msg || 'No hay exportaciones registradas con estos filtros.')}</div>`;
     leaves = []; layoutRoot = null; updateSide(0); return;
   }
   const h = d3.hierarchy(top).sum(d => d.children ? 0 : d.value).sort((a, b) => b.value - a.value);
@@ -171,6 +259,7 @@ function draw() {
   for (const g of h.children || []) if (g.children) html += `<div class="grp" style="left:${g.x0}px;top:${g.y0}px;width:${g.x1 - g.x0}px;height:${g.y1 - g.y0}px"></div>`;
   tm.innerHTML = html;
   updateSide(total);
+  if (cur.old && S.chart === 'treemap') $('fignote').textContent = anxNote();
 }
 
 // ---------- tooltip (sin re-render: se escribe directo al DOM) ----------
@@ -178,6 +267,7 @@ const topCache = new Map();
 function topBreakdown(L) {
   const k = cur.y + '|' + L.id + '|' + JSON.stringify([S.view, S.dpto, S.dest, S.prod, S.period, S.detail]);
   if (topCache.has(k)) return topCache.get(k);
+  if (cur.old) return '';
   const pass = makePass(cur.y), id = L.id, other = S.view === 'dest' ? 3 : 2;
   const m = new Map();
   for (const r of cur.rows) { if (!pass(r) || pathOf(r).join('|') !== id) continue; const j = other === 2 ? r[2] : r[3]; m.set(j, (m.get(j) || 0) + r[4]); }
@@ -190,7 +280,7 @@ tm.addEventListener('mousemove', e => {
   const d = leaves[+el.dataset.i], L = d.data, inf = info(L.key), g = growth(L);
   const kgline = S.view === 'prod' && L.kg > 0 ? `<dt>Kilos netos</dt><dd>${num(L.kg)}</dd><dt>US$/kg</dt><dd>${(L.value / L.kg).toLocaleString('es-CO', {maximumFractionDigits: 2})}</dd>` : '';
   const pciline = inf.pci != null ? `<dt>Complejidad (PCI)</dt><dd>${inf.pci.toFixed(2)}</dd>` : '';
-  tip.innerHTML = `<h3>${esc(inf.name)}</h3><div class="cd">${esc(inf.code)}</div><dl><dt>Valor FOB</dt><dd>${fmt(L.value)}</dd><dt>Participación</dt><dd>${pct(L.value / layoutRoot.value)}</dd><dt>Variación anual</dt><dd class="${g > 0 ? 'up' : g < 0 ? 'dn' : ''}">${gro(g)}</dd>${kgline}${pciline}</dl>` + (S.view === 'dpto' ? '' : `<div class="top3">${esc(topBreakdown(L))}</div>`);
+  tip.innerHTML = `<h3>${esc(inf.name)}</h3><div class="cd">${esc(inf.code)}</div><dl><dt>Valor FOB</dt><dd>${fmt(L.value)}</dd><dt>Participación</dt><dd>${pct(L.value / layoutRoot.value)}</dd><dt>Variación anual</dt><dd class="${g > 0 ? 'up' : g < 0 ? 'dn' : ''}">${gro(g)}</dd>${kgline}${pciline}</dl>` + (S.view === 'dpto' || cur.old ? '' : `<div class="top3">${esc(topBreakdown(L))}</div>`);
   placeTip(e);
 });
 function placeTip(e) {
@@ -282,7 +372,7 @@ function fillSelects() {
   const conts = [...new Set(M.paises.map(p => p.cont))].sort();
   $('f-dest').innerHTML = opt('all', 'Todo el mundo') + `<optgroup label="Regiones">${conts.map(c => opt('c:' + c, c)).join('')}</optgroup><optgroup label="Países">${M.paises.map((p, i) => ({p, i})).sort((a, b) => a.p.n.localeCompare(b.p.n)).map(({p, i}) => opt(i, p.n)).join('')}</optgroup>`;
   $('f-prod').innerHTML = opt('all', 'Todos los productos') + `<optgroup label="Sectores">${M.sectores.map(s => opt('s:' + s.id, s.n)).join('')}</optgroup><optgroup label="Capítulos">${M.capitulos.map(c => opt('c:' + c.c, c.c + ' ' + c.n.slice(0, 60))).join('')}</optgroup><optgroup label="Partidas">${M.partidas.map(p => opt('p:' + p.c, p.c + ' ' + p.s)).join('')}</optgroup>`;
-  $('f-year').innerHTML = years.slice().reverse().map(y => opt(y, M.lastMonth[y] < 12 ? `${y} (ene–${MES[M.lastMonth[y]]})` : y)).join('');
+  $('f-year').innerHTML = YALL.slice().reverse().map(y => opt(y, M.lastMonth[y] < 12 ? `${y} (ene–${MES[M.lastMonth[y]]})` : isOld(y) ? `${y} (anexos)` : y)).join('');
 }
 function syncControls() {
   const fp = $('f-prod');
@@ -290,6 +380,8 @@ function syncControls() {
   if (S.prod !== 'all' && ![...fp.options].some(o => o.value === S.prod)) {
     const o = new Option(S.prod.slice(2) + ' ' + nameProd(), S.prod); o.dataset.tmp = '1'; fp.add(o, 1);
   }
+  if (S.chart !== 'treemap' && isOld(S.year)) S.year = years[0];  // 2006–2010 solo en la composición comercial
+  $('f-year').querySelectorAll('option').forEach(o => o.disabled = S.chart !== 'treemap' && isOld(+o.value));
   $('f-dpto').value = S.dpto; $('f-dest').value = S.dest; fp.value = S.prod; $('f-year').value = S.year;
   document.querySelectorAll('.views button').forEach(b => b.setAttribute('aria-selected', b.dataset.view === S.view));
   for (const [id, key] of [['f-detail', 'detail'], ['f-color', 'color'], ['f-period', 'period']])
@@ -337,9 +429,10 @@ on('play', 'click', async () => {
   const b = $('play');
   if (playT) { clearInterval(playT); playT = null; b.setAttribute('aria-pressed', 'false'); b.textContent = '▶'; return; }
   b.setAttribute('aria-pressed', 'true'); b.textContent = '❚❚';
-  if (S.year === maxY) S.year = years[0];
+  const ys = S.chart === 'treemap' ? YALL : years;
+  if (S.year === maxY || !ys.includes(S.year)) S.year = ys[0];
   await render();
-  playT = setInterval(() => { const i = years.indexOf(S.year); if (i >= years.length - 1) return b.click(); S.year = years[i + 1]; render(); }, 1800);
+  playT = setInterval(() => { const i = ys.indexOf(S.year); if (i >= ys.length - 1) return b.click(); S.year = ys[i + 1]; render(); }, 1800);
 });
 function csv() {
   const t = layoutRoot ? layoutRoot.value : 0;
@@ -677,6 +770,7 @@ on('cbar', 'click', e => { const b = e.target.closest('button'); if (!b) return;
 // ---------- arranque ----------
 (async () => {
   try {
+    const anxP = getJSON('data/anexos.json').catch(() => null);
     M = await getJSON('data/meta.json', 'Cargando catálogo');
     years = M.years; maxY = years[years.length - 1];
     SEC = Object.fromEntries(M.sectores.map(s => [s.id, s]));
@@ -687,10 +781,12 @@ on('cbar', 'click', e => { const b = e.target.closest('button'); if (!b) return;
     DM = M.dptos.map(d => M.dptos.findIndex(x => x.n === d.n && x.r === d.r));
     PIDX = new Map(M.paises.map((p, i) => [p.id, i])); DIDX = new Map(M.dptos.map((d, i) => [d.id, i])); RANK_H = $('rank').tHead.innerHTML;
     $('src').textContent = M.demo || M.fuente; if (M.demo) $('foot-src').textContent = 'Datos de prueba (Atlas, Harvard Growth Lab). Fuente final: DANE, EXPO.';
+    YALL = years.slice();
+    const anx = await anxP; if (anx) setupAnexos(anx);
     readURL();
     if (!['treemap', 'geo', 'time', 'share', 'ps', 'opp'].includes(S.chart)) S.chart = 'treemap';
     if (S.chart === 'geo' && S.view === 'prod') S.view = 'dpto';
-    if (!years.includes(S.year)) S.year = M.lastMonth[maxY] < 12 && years.length > 1 ? years[years.length - 2] : maxY;
+    if (!YALL.includes(S.year)) S.year = M.lastMonth[maxY] < 12 && years.length > 1 ? years[years.length - 2] : maxY;
     fillSelects();
     seriesP = getJSON('data/series.json').then(s => { series = s; return s; });
     seriesP.catch(() => {});

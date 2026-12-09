@@ -58,3 +58,9 @@
 .spark svg{width:min(320px,100%);height:56px;overflow:visible}
 .sparks{display:flex;flex-direction:column;justify-content:center;gap:6px}
 @media(max-width:900px){.pf{grid-template-columns:1fr}.pside{position:static;max-height:none}.intro{grid-template-columns:1fr;overflow:auto}.pfig{height:520px}.pfig .quad{font-size:12px}.pfig .atitle{font-size:11px}}
+.dtab{width:100%;border-collapse:collapse;font-size:14px;border-top:1px solid var(--line)}
+.dtab th{font-weight:600;color:var(--mut);text-align:left;padding:8px 4px 4px;font-size:13px}
+.dtab td{padding:5px 4px;border-top:1px solid var(--line)}
+.dtab .n{text-align:right;font-variant-numeric:tabular-nums}
+.dtab td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.dtab .up{color:var(--pos)}.dtab .dn{color:var(--neg)}

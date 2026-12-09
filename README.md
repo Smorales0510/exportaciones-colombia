@@ -3,10 +3,10 @@
 Réplica funcional del *Tree Map* del Atlas of Economic Complexity, adaptada a Colombia:
 productos, destinos y departamentos de origen. **En línea:** https://smorales0510.github.io/exportaciones-colombia/ (GitHub Pages, carpeta `docs/`).
 
-La portada (`index.html`) deja elegir entre tres herramientas. Los enlaces antiguos a `index.html?...` con filtros redirigen al explorador.
-- **`explorador.html`**: microdatos EXPO del DANE de **2011 a ene–oct 2026**, con todos los cruces departamento × producto (hasta subpartida) × país.
+La portada (`index.html`) deja elegir entre dos herramientas. Los enlaces antiguos a `index.html?...` con filtros redirigen al explorador.
+- **`explorador.html`**: **2006 a ene–oct 2026**. Desde 2011 usa los microdatos EXPO del DANE, con todos los cruces departamento × producto (hasta subpartida) × país. Para 2006–2010 usa los anexos estadísticos, con cruces parciales (sección 3); esos años solo están en la composición comercial.
 - **`perfiles.html`**: perfiles de los 33 departamentos (sección 6).
-- **`anexos.html`**: serie larga **2006–2026**, construida con los anexos estadísticos. Tiene cruces parciales (ver sección 3).
+- **`anexos.html`**: era la serie larga; ahora redirige al explorador, conservando la vista, el año, el detalle y el color.
 
 ## 1. Ingeniería inversa del Atlas (observada en vivo, Atlas v24.4.5, dic. 2026)
 
@@ -55,7 +55,7 @@ Limitaciones de los anexos:
 - No cruzan departamento con producto ni con destino, y tampoco publican subpartidas a 6 dígitos.
 - Algunos cuadros del DANE de un mismo año salen con cortes de revisión distintos. Cuando las partidas suman más que su capítulo, se escalan para que el total nacional cuadre (por ejemplo, 2011–2012: entre 0,95 y 0,99).
 
-Para el cruce completo se usan los microdatos EXPO (sección 5, `explorador.html`). El motor de la página de anexos es `docs/app-anexos.js`. Los datos de prueba del Atlas quedaron en `data/demo/`.
+El explorador usa los anexos solo para los años anteriores a los microdatos (2006–2010); desde 2011 manda el cruce completo de los microdatos EXPO (sección 5). En 2008–2010, el cruce país × capítulo trae repetido el total de cada país como «demás capítulos»: el explorador quita esa fila al cargar los datos. `docs/app-anexos.js` era el motor de la antigua página de la serie larga y ya no se usa. Los datos de prueba del Atlas quedaron en `data/demo/`.
 
 ## 4. Qué hace esta versión
 
@@ -115,6 +115,7 @@ Adaptación de los *Country Profiles* del Atlas (p. ej. `atlas.hks.harvard.edu/c
 |---|---|
 | Introducción | Exportaciones, puesto exportador y en complejidad, crecimiento anual, mapa |
 | Canasta exportadora | Treemap por partida del último año completo y principales destinos |
+| Destinos | Treemap por continente y país del último año, concentración frente al total nacional y cambios desde hace cinco años (dinámica de mercado) |
 | Complejidad exportadora | La canasta coloreada por PCI del Atlas |
 | Dinámica de crecimiento | Crecimiento anual de los últimos 5 años frente a ICE (todos los departamentos) |
 | Participación | Participación del departamento en las exportaciones nacionales por sector |
