@@ -171,3 +171,22 @@ td .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-righ
 .apps a:hover{color:var(--ink);border-color:var(--ctl)}
 .apps a[aria-current=page]{background:var(--navy);border-color:var(--navy);color:var(--navyink)}
 .foot .foot-note{flex-basis:100%;max-width:110ch;margin-top:6px;padding-top:10px;border-top:1px solid rgba(238,241,243,.18);color:#c9d2d8;font-size:13px;line-height:1.5}
+/* participación global: líneas con foco */
+.cv path.sl{fill:none;stroke-width:2.5;stroke-linejoin:round;transition:opacity .15s}
+.cv svg.focus path.sl{opacity:.15}.cv svg.focus path.sl.on{opacity:1;stroke-width:3.5}
+.cv svg.focus g.sl-l{opacity:.3}.cv svg.focus g.sl-l.on{opacity:1}
+.cv g.sl-l{cursor:default}.cv g.sl-l text{font-size:13px}
+.tip dt.on,.tip dd.on{font-weight:800;color:var(--ink)}
+/* ficha fija al hacer clic en un cuadro */
+.tip.pin{pointer-events:auto;box-shadow:var(--sh-lg,0 10px 30px rgba(0,0,0,.18));padding-right:30px}
+.tip .x{position:absolute;top:4px;right:6px;border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:var(--mut);padding:4px}
+.tip .acts{margin-top:8px;border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:4px}
+.tip .acts .ah{font-style:italic;color:var(--mut);font-size:13px;margin-bottom:2px}
+.tip .acts button{text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;padding:6px 10px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.tip .acts button:hover,.tip .acts button:focus-visible{background:color-mix(in srgb,var(--blue,#2476c5) 10%,var(--card));border-color:var(--blue,#2476c5)}
+/* leyenda: menú ocultar / mostrar solo / mostrar todo */
+.lgmenu{position:absolute;z-index:30;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.15);padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:320px}
+.lgmenu .t{flex-basis:100%;text-align:center;font-weight:700;font-size:14px;margin-bottom:2px}
+.lgmenu button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;padding:5px 10px;font:inherit;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;cursor:pointer}
+.lgmenu button:hover{background:var(--ink);color:var(--card)}
+.legend .lg-all{font-weight:700;padding:5px 12px;border-style:dashed}

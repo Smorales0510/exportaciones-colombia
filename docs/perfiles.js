@@ -333,7 +333,7 @@ R.oportunidades = () => {
   const a = APPROACH[d.ap];
   $('ptext').innerHTML = `<p>Cada punto es un producto que ${B(d.n)} todavía no exporta con ventaja comparativa. Los más cercanos (a la izquierda) usan capacidades parecidas a las que ya tiene; los más altos son más complejos.</p><p>Con el enfoque de ${B(a.t.toLowerCase())}, se destacan en color las 25 oportunidades con mejor puntaje (${pct(a.w[0], 0)} cercanía, ${pct(a.w[1], 0)} complejidad).</p>`;
   $('pextra').innerHTML = '';
-  $('pnote').textContent = 'Distancia calculada con las proximidades de la red del Atlas (5 vecinos por producto). Tamaño: comercio mundial. Ver la tabla para el listado.';
+  $('pnote').textContent = 'Distancia aproximada con la cercanía de los productos en el espacio de productos del Atlas (para Colombia se correlaciona 0,78 con la distancia oficial). Tamaño: comercio mundial. Ver la tabla para el listado.';
 };
 R.tabla = () => {
   const d = D, pts = oppList(d).sort((a, b) => b.sc - a.sc).slice(0, 40);
@@ -390,7 +390,7 @@ let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => D && 
 (async () => {
   try {
     const j = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' → ' + r.status); return r.json(); });
-    [M, P, ATL, GEO] = await Promise.all([j('data/meta.json'), j('data/perfiles.json?v=5'), j('data/atlas.json'), j('data/col.geo.json')]);
+    [M, P, ATL, GEO] = await Promise.all([j('data/meta.json'), j('data/perfiles.json?v=6'), j('data/atlas.json?v=2'), j('data/col.geo.json')]);
     prep();
     const REG = ['Andina', 'Caribe', 'Pacífica', 'Orinoquía', 'Amazonía', 'Insular'];
     $('dpto').innerHTML = REG.map(r => `<optgroup label="${r}">${P.dptos.filter(d => d.r === r).map(d => `<option value="${d.id}">${esc(d.n)}</option>`).join('')}</optgroup>`).join('');

@@ -3,7 +3,7 @@ Oportunidades de crecimiento. Colombia = country-170, clasificación HS92 a 4 d�
 
 Salida: docs/data/atlas.json
   ps:     nodos del espacio de productos [código, x, y, sector]  (layout UMAP del Atlas)
-  edges:  aristas [i, j] (índices de nodos)
+  edges:  aristas [i, j, proximidad] (índices de nodos)
   years:  años disponibles
   cpy:    {año: {código: [valor_export, rca, distancia, cog, pci_normalizado, cuota_mundial]}}
   share:  {año: {sector: cuota_mundial}}
@@ -46,7 +46,12 @@ nodes = asset("umap_ps_pruned.json")
 edges = asset("top_edges_pruned.json")
 idx = {n["product_code"]: i for i, n in enumerate(nodes)}
 ps = [[n["product_code"], round(float(n["x"]), 4), round(float(n["y"]), 4), SEC.get(n["section_name"], "10")] for n in nodes]
-E = sorted({tuple(sorted((idx[e["source"]], idx[e["target"]]))) for e in edges if e["source"] in idx and e["target"] in idx})
+prox = {}  # proximidad φ de cada arista (la mayor si viene repetida); sirve para la distancia por departamento
+for e in edges:
+    if e["source"] in idx and e["target"] in idx:
+        k = tuple(sorted((idx[e["source"]], idx[e["target"]])))
+        prox[k] = max(prox.get(k, 0), float(e["proximity"]))
+E = [[a, b, round(f, 4)] for (a, b), f in sorted(prox.items())]
 
 prods = q("{productHs92(productLevel:4, servicesClass: unilateral){productId code}}")["productHs92"]
 pid2code = {p["productId"]: p["code"] for p in prods}

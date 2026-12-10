@@ -7,7 +7,9 @@ Indicadores por departamento (partidas a 4 dígitos):
   VCR_dp   = (x_dp / X_d) / (w_p / W), con w el comercio mundial del último año del Atlas.
   M_dp     = 1 si VCR >= 1 en los tres últimos años completos sumados.
   ICE      = PCI promedio de los productos con M = 1 (aproximación al índice de complejidad económica).
-  distancia_dp = sum_{p'} φ_pp' (1 - M_dp') / sum_{p'} φ_pp', con las proximidades φ de la red del Atlas (5 vecinos).
+  distancia_dp = sum_{p'} K_pp' (1 - M_dp') / sum_{p'} K_pp', con K un núcleo gaussiano (ancho 1,5) sobre la posición de los
+             productos en el espacio de productos del Atlas. Para Colombia se correlaciona 0,78 con la distancia del Atlas
+             (con solo los 5 vecinos de la red, 0,38).
   ICO      = sum_p (1 - distancia_dp) (1 - M_dp) PCI_p   (índice de complejidad de oportunidades).
   Destinos: valor por país en el último año y en Y5 (= último − 5), para cada departamento y para el país.
   Nuevos productos: VCR < 0,5 en los tres primeros años y VCR >= 1 en los tres últimos, con al menos US$1 M al año.
@@ -65,6 +67,8 @@ for e in edges:
     a, b, f = e["source"], e["target"], float(e["proximity"])
     nb[a][b] = max(f, nb[a].get(b, 0)); nb[b][a] = max(f, nb[b].get(a, 0))
 ps_codes = [n[0] for n in atl["ps"]]
+import math
+KER = {p: {q: math.exp(-((a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2) / (2 * 1.5 ** 2)) for q, b in zip(ps_codes, atl["ps"]) if q != p} for p, a in zip(ps_codes, atl["ps"])}
 
 out = []
 for d in real:
@@ -80,7 +84,7 @@ for d in real:
     eci0 = statistics.mean([pci[p] for p in M0 if p in pci]) if any(p in pci for p in M0) else None
     dist = {}
     for p in ps_codes:
-        ws = nb.get(p, {})
+        ws = KER[p]
         den = sum(ws.values())
         if den: dist[p] = sum(f for q, f in ws.items() if q not in M) / den
     coi = sum((1 - dist[p]) * pci[p] for p in dist if p not in M and p in pci)
